@@ -1054,8 +1054,19 @@ input[type='password']::-ms-clear {
 }
 
 .primary-link {
-  color: var(--primary);
+  color: #b91c1c;
   font-weight: 800;
+}
+
+.auth-page:not(.theme-dark) .auth-back-link {
+  color: #b91c1c;
+}
+
+.auth-page:not(.theme-dark) .pill-switch .pill.active,
+.auth-page:not(.theme-dark) .btn-primary {
+  background: #c93e42;
+  border-color: #c93e42;
+  color: #ffffff;
 }
 
 .auth-hero {

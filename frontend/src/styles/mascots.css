@@ -928,12 +928,17 @@
   background: none;
   border: none;
   color: var(--muted, #64748b);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1;
-  padding: 0 2px;
+  min-width: 36px;
+  min-height: 36px;
+  margin: -8px -10px -8px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  opacity: 0.7;
+  opacity: 0.75;
   transition: opacity 0.2s;
 }
 

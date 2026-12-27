@@ -1,0 +1,84 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "telegramChatId": {
+          ".validate": "newData.val() === data.val()"
+        },
+        "telegramUsername": {
+          ".validate": "newData.val() === data.val()"
+        },
+        "linkCompletedAt": {
+          ".validate": "newData.val() === data.val()"
+        },
+        "unlinkedAt": {
+          ".validate": "newData.val() === data.val()"
+        },
+        "currentStreak": {
+          ".validate": "newData.val() === data.val()"
+        },
+        "longestStreak": {
+          ".validate": "newData.val() === data.val()"
+        },
+        "transactions": {
+          ".indexOn": ["date", "createdAt"],
+          "$txId": {
+            ".validate": "!newData.exists() || newData.hasChildren(['type', 'amount', 'category', 'date'])",
+            "type": {
+              ".validate": "newData.val() === 'Income' || newData.val() === 'Expense'"
+            },
+            "amount": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1000000000000"
+            },
+            "category": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "description": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            },
+            "paymentMethod": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "date": {
+              ".validate": "newData.isString() && newData.val().matches(/^\\d{4}-\\d{2}-\\d{2}$/)"
+            }
+          }
+        },
+        "goals": {
+          ".indexOn": ["name"],
+          "$goalId": {
+            ".validate": "!newData.exists() || newData.hasChildren(['name', 'target'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+            },
+            "target": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1000000000000"
+            },
+            "amount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000"
+            },
+            "category": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "type": {
+              ".validate": "newData.isString() && newData.val().length <= 30"
+            }
+          }
+        },
+        "budgets": {
+          "$budgetId": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    },
+    "telegram_links": {
+      ".indexOn": ["uid"]
+    }
+  }
+}

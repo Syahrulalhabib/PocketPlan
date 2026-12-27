@@ -19,18 +19,16 @@ import {
   checkActionCode
 } from 'firebase/auth';
 import {
-  getFirestore,
-  collection,
-  addDoc,
-  deleteDoc,
-  updateDoc,
-  setDoc,
-  onSnapshot,
+  getDatabase,
+  ref as dbRef,
+  onValue,
+  push,
+  remove,
+  update,
+  get,
   query,
-  orderBy,
-  doc,
-  getDoc
-} from 'firebase/firestore';
+  orderByChild
+} from 'firebase/database';
 
 import { stripUndefined } from '../utils/formatters.js';
 export { stripUndefined };
@@ -41,6 +39,7 @@ const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY,
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: env.VITE_FIREBASE_PROJECT_ID,
+  databaseURL: env.VITE_FIREBASE_DATABASE_URL,
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId: env.VITE_FIREBASE_APP_ID
@@ -69,7 +68,7 @@ export const getFirebaseAuth = () => {
 
 export const getDb = () => {
   if (!db && firebaseEnabled) {
-    db = getFirestore(getFirebaseApp());
+    db = getDatabase(getFirebaseApp());
   }
   return db;
 };
@@ -154,47 +153,102 @@ export const getAuthToken = () => {
   return u ? u.getIdToken() : Promise.resolve(null);
 };
 
-// Firestore helpers (per-user subcollections)
+// ─── Firebase Realtime Database helpers (per-user paths) ───
+
+function wrapDocSnapshot(snap) {
+  const exists = Boolean(snap && snap.exists());
+  const val = exists ? snap.val() : null;
+  return {
+    id: snap?.key || '',
+    exists: () => exists,
+    data: () => (exists ? val : undefined)
+  };
+}
+
+function wrapCollectionSnapshot(snap) {
+  const docs = [];
+  if (snap && snap.exists()) {
+    snap.forEach((child) => {
+      const val = child.val();
+      docs.push({
+        id: child.key,
+        data: () => val
+      });
+    });
+    // RTDB orderByChild always returns ascending order; reverse for newest-first parity
+    docs.reverse();
+  }
+  return {
+    docs,
+    empty: docs.length === 0,
+    size: docs.length
+  };
+}
 
 export const getUserCollection = (uid, name) => {
   const d = getDb();
-  return d ? collection(d, 'users', uid, name) : null;
+  return d ? dbRef(d, `users/${uid}/${name}`) : null;
 };
-export const listenCollection = (ref, onData, onError) => (ref ? onSnapshot(ref, onData, onError) : () => {});
-export const listenDoc = (ref, onData, onError) => (ref ? onSnapshot(ref, onData, onError) : () => {});
-export const addCollectionDoc = (ref, data) => (ref ? addDoc(ref, stripUndefined(data)) : Promise.resolve());
+
+export const listenCollection = (targetRef, onData, onError) => {
+  if (!targetRef) return () => {};
+  return onValue(
+    targetRef,
+    (snap) => onData(wrapCollectionSnapshot(snap)),
+    onError
+  );
+};
+
+export const listenDoc = (targetRef, onData, onError) => {
+  if (!targetRef) return () => {};
+  return onValue(
+    targetRef,
+    (snap) => onData(wrapDocSnapshot(snap)),
+    onError
+  );
+};
+
+export const addCollectionDoc = (targetRef, data) =>
+  targetRef ? push(targetRef, stripUndefined(data)) : Promise.resolve();
+
 export const deleteCollectionDoc = (uid, collectionName, id) => {
   const d = getDb();
   if (!d) return Promise.resolve();
-  const ref = doc(d, 'users', uid, collectionName, id);
-  return deleteDoc(ref);
+  return remove(dbRef(d, `users/${uid}/${collectionName}/${id}`));
 };
+
 export const updateCollectionDoc = (uid, collectionName, id, updates) => {
   const d = getDb();
   if (!d) return Promise.resolve();
-  const ref = doc(d, 'users', uid, collectionName, id);
-  return updateDoc(ref, stripUndefined(updates));
+  return update(dbRef(d, `users/${uid}/${collectionName}/${id}`), stripUndefined(updates));
 };
+
 export const updateUserDoc = (uid, updates) => {
   const d = getDb();
   if (!d) return Promise.resolve();
-  const ref = doc(d, 'users', uid);
-  return setDoc(ref, stripUndefined(updates), { merge: true });
+  return update(dbRef(d, `users/${uid}`), stripUndefined(updates));
 };
+
 export const getUserDocData = async (uid) => {
   const d = getDb();
   if (!d) return null;
-  const ref = doc(d, 'users', uid);
-  const snap = await getDoc(ref);
-  return snap.exists() ? snap.data() : null;
+  const snap = await get(dbRef(d, `users/${uid}`));
+  return snap.exists() ? snap.val() : null;
 };
 
 export const getAuthUser = () => getFirebaseAuth()?.currentUser || null;
-export const orderedQuery = (ref, field = 'date') => (ref ? query(ref, orderBy(field, 'desc')) : null);
+
+export const orderedQuery = (targetRef, field = 'date') =>
+  targetRef ? query(targetRef, orderByChild(field)) : null;
 
 // User doc (for base balance or profile metadata)
 export const getUserDocRef = (uid) => {
   const d = getDb();
-  return d ? doc(d, 'users', uid) : null;
+  return d ? dbRef(d, `users/${uid}`) : null;
 };
-export const readDoc = (ref) => (ref ? getDoc(ref) : Promise.resolve(null));
+
+export const readDoc = async (targetRef) => {
+  if (!targetRef) return null;
+  const snap = await get(targetRef);
+  return wrapDocSnapshot(snap);
+};

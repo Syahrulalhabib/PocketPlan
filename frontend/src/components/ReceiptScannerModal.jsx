@@ -3,22 +3,59 @@ import Modal from './Modal.jsx';
 import { formatRupiah } from '../utils/formatters.js';
 import { getAuthToken } from '../services/firebase.js';
 import { PockySvg } from './FloatingMascot.jsx';
+import { ALLOWED_RECEIPT_MIME_TYPES } from '../utils/sanitize.js';
 
 const STATUS = { IDLE: 'idle', LOADING: 'loading', DONE: 'done', ERROR: 'error' };
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB hard input cap before compression
+const MAX_IMAGE_DIM = 1600;
 
-const fileToBase64 = (file) =>
+const fileToCompressedBase64 = (file) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.readAsDataURL(file);
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
     reader.onload = () => {
-      const res = reader.result;
-      const commaIdx = res.indexOf(',');
-      resolve({
-        base64: res.slice(commaIdx + 1),
-        mimeType: file.type || 'image/jpeg'
-      });
+      const dataUrl = String(reader.result || '');
+      const fallback = () => {
+        const commaIdx = dataUrl.indexOf(',');
+        resolve({
+          base64: commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '',
+          mimeType: file.type || 'image/jpeg'
+        });
+      };
+
+      // HEIC/HEIF often cannot decode via Canvas in Chromium — pass through as-is
+      if (file.type === 'image/heic' || file.type === 'image/heif') {
+        return fallback();
+      }
+
+      const img = new Image();
+      img.onerror = fallback;
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > MAX_IMAGE_DIM || height > MAX_IMAGE_DIM) {
+          const ratio = Math.min(MAX_IMAGE_DIM / width, MAX_IMAGE_DIM / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return fallback();
+        ctx.drawImage(img, 0, 0, width, height);
+        const targetMime = 'image/webp';
+        const compressed = canvas.toDataURL(targetMime, 0.82);
+        const usedMime = compressed.startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+        const out = usedMime === 'image/webp' ? compressed : canvas.toDataURL('image/jpeg', 0.84);
+        const commaIdx = out.indexOf(',');
+        resolve({
+          base64: out.slice(commaIdx + 1),
+          mimeType: usedMime
+        });
+      };
+      img.src = dataUrl;
     };
-    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
 
 const ReceiptScannerModal = ({ open, onClose, onResult }) => {
@@ -52,6 +89,20 @@ const ReceiptScannerModal = ({ open, onClose, onResult }) => {
 
   const processImage = useCallback(async (file) => {
     if (!file) return;
+    if (!ALLOWED_RECEIPT_MIME_TYPES.has(file.type)) {
+      setErrorTitle('Format file tidak didukung');
+      setErrorMsg('Pocky hanya menerima foto struk berformat JPG, PNG, WebP, atau HEIC/HEIF (SVG tidak diizinkan).');
+      setIsNotReceipt(true);
+      setStatus(STATUS.ERROR);
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setErrorTitle('Ukuran file terlalu besar');
+      setErrorMsg('Ukuran foto maksimal 10 MB. Silakan pilih foto yang lebih kecil atau ambil ulang dengan kamera.');
+      setIsNotReceipt(false);
+      setStatus(STATUS.ERROR);
+      return;
+    }
     const url = URL.createObjectURL(file);
     setPreview(url);
     setStatus(STATUS.LOADING);
@@ -60,7 +111,7 @@ const ReceiptScannerModal = ({ open, onClose, onResult }) => {
     let lastError = null;
 
     try {
-      const { base64, mimeType } = await fileToBase64(file);
+      const { base64, mimeType } = await fileToCompressedBase64(file);
       setProgress(40);
 
       // 1. Coba via backend Gemini endpoint (/api/scan-receipt)
@@ -184,7 +235,7 @@ const ReceiptScannerModal = ({ open, onClose, onResult }) => {
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
                 capture="environment"
                 onChange={handleFileChange}
                 style={{ display: 'none' }}

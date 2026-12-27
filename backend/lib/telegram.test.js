@@ -843,30 +843,33 @@ async function testBot() {
   nudgeStore.users['tg_9100'] = { name: 'DateUser', isTelegramUser: true };
   nudgeStore.telegram_links['9100'] = { uid: 'tg_9100' };
   replies = [];
-  // Budget created with createdAt: 2026-10-17
+  const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+  const yestDate = new Date(Date.now() - 86400_000);
+  const yesterdayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(yestDate);
+  // Budget created today (WIB)
   const bRef = await mdb.collection('users').doc('tg_9100').collection('budgets').add({
     customLabel: 'beli monitor',
     keywords: ['monitor'],
     monthlyLimit: 5000000,
     amount: 5000000,
     category: 'Shopping',
-    createdAt: '2026-10-17T08:00:00.000Z'
+    createdAt: `${todayStr}T00:00:00.000Z`
   });
-  // Backdated transaction: 2026-10-16 (yesterday) -> should NOT be counted
+  // Backdated transaction (yesterday) -> should NOT be counted
   await mdb.collection('users').doc('tg_9100').collection('transactions').add({
     type: 'Expense',
     amount: 2000000,
     category: 'Shopping',
     description: 'beli monitor kemarin',
-    date: '2026-10-16'
+    date: yesterdayStr
   });
-  // Current transaction: 2026-10-17 (today) -> SHOULD be counted
+  // Current transaction (today) -> SHOULD be counted
   await mdb.collection('users').doc('tg_9100').collection('transactions').add({
     type: 'Expense',
     amount: 1500000,
     category: 'Shopping',
     description: 'beli monitor hari ini',
-    date: '2026-10-17'
+    date: todayStr
   });
 
   // Check detail of this budget: spent must be 1.500.000 (30%), NOT 3.500.000 (70%)

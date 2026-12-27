@@ -15,6 +15,7 @@ import {
 } from '../services/firebase';
 
 import { capitalizeWords } from '../utils/formatters.js';
+import { toUserFriendlyError } from '../utils/sanitize.js';
 
 const generateId = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
@@ -78,7 +79,11 @@ export const DataProvider = ({ children }) => {
         setTransactions(items);
         setLoading(false);
       },
-      () => setLoading(false)
+      (err) => {
+        console.error('Transactions listener error', err);
+        setLoading(false);
+        showToast(toUserFriendlyError(err, 'Gagal memuat transaksi. Periksa koneksi Anda.'), 'error');
+      }
     );
     const unsubGoals = listenCollection(
       goalRef,
@@ -86,7 +91,10 @@ export const DataProvider = ({ children }) => {
         const items = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
         setGoals(items);
       },
-      () => {}
+      (err) => {
+        console.error('Goals listener error', err);
+        showToast(toUserFriendlyError(err, 'Gagal memuat target tabungan.'), 'error');
+      }
     );
 
     // Fetch base balance once
@@ -99,7 +107,9 @@ export const DataProvider = ({ children }) => {
             setBaseBalance(Number(data.baseBalance) || 0);
           }
         })
-        .catch(() => {});
+        .catch((err) => {
+          console.error('Base balance read failed', err);
+        });
     }
 
     return () => {
@@ -129,7 +139,7 @@ export const DataProvider = ({ children }) => {
       showToast('Transaction saved.');
     } catch (err) {
       console.error('Add transaction failed', err);
-      showToast(err?.message || 'Failed to save transaction', 'error');
+      showToast(toUserFriendlyError(err, 'Failed to save transaction.'), 'error');
     }
   }, [user, showToast]);
 
@@ -149,7 +159,7 @@ export const DataProvider = ({ children }) => {
       showToast('Transaction updated.');
     } catch (err) {
       console.error('Update transaction failed', err);
-      showToast(err?.message || 'Failed to update transaction', 'error');
+      showToast(toUserFriendlyError(err, 'Failed to update transaction.'), 'error');
     }
   }, [user, showToast]);
 
@@ -178,7 +188,7 @@ export const DataProvider = ({ children }) => {
       showToast('Goal saved.');
     } catch (err) {
       console.error('Add goal failed', err);
-      showToast(err?.message || 'Failed to save goal', 'error');
+      showToast(toUserFriendlyError(err, 'Failed to save goal.'), 'error');
     }
   }, [user, showToast]);
 
@@ -212,7 +222,7 @@ export const DataProvider = ({ children }) => {
       }
     } catch (err) {
       console.error('Delete transaction failed', err);
-      showToast(err?.message || 'Failed to delete transaction', 'error');
+      showToast(toUserFriendlyError(err, 'Failed to delete transaction.'), 'error');
     }
   }, [user, transactions, showToast, addGoal]);
 
@@ -238,7 +248,7 @@ export const DataProvider = ({ children }) => {
       showToast('Goal updated.');
     } catch (err) {
       console.error('Update goal failed', err);
-      showToast(err?.message || 'Failed to update goal', 'error');
+      showToast(toUserFriendlyError(err, 'Failed to update goal.'), 'error');
     }
   }, [user, showToast]);
 
@@ -253,7 +263,7 @@ export const DataProvider = ({ children }) => {
       showToast('Goal deleted.');
     } catch (err) {
       console.error('Delete goal failed', err);
-      showToast(err?.message || 'Failed to delete goal', 'error');
+      showToast(toUserFriendlyError(err, 'Failed to delete goal.'), 'error');
     }
   }, [user, showToast]);
 

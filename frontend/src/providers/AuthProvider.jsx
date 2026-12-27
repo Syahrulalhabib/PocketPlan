@@ -433,6 +433,17 @@ export const AuthProvider = ({ children }) => {
     return updated;
   };
 
+  const changePassword = async (newPassword) => {
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('Password minimal 6 karakter.');
+    }
+    if (firebaseEnabled) {
+      await updateUserPassword(newPassword);
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  };
+
   const logout = async () => {
     localStorage.removeItem('pocketplan_tg_user');
     try { sessionStorage.removeItem('pocketplan_demo_mode'); } catch {}
@@ -519,7 +530,8 @@ export const AuthProvider = ({ children }) => {
       changeEmailAndSendVerification,
       checkEmailVerified,
       verifyCode,
-      setupWebPassword
+      setupWebPassword,
+      changePassword
     }),
     [user, loading, isDemo, startDemo, exitDemo, updateProfileInfo]
   );

@@ -28,7 +28,7 @@ const NotFoundPage = () => {
           <a
             href="https://t.me/yourpocketplan_bot"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="notfound-btn-secondary"
           >
             Open Telegram Bot

@@ -73,3 +73,4 @@ Balasan bot masuk ke chat Telegram developer (chat ID dari `DEV_TELEGRAM_IDS`).
 - **Cron gate**: `/api/cron/reminders` ditolak di non-production
 - **CORS**: preview URL `*.vercel.app` otomatis diizinkan
 - **Staging banner**: strip merah di atas halaman saat `VITE_STAGING_BANNER=true`
+- **Database rollback switch**: backend memakai Realtime Database (`DB_BACKEND=rtdb`); jika perlu rollback darurat ke arsip Firestore, set `DB_BACKEND=firestore` di env Vercel. Deploy rules RTDB dengan `firebase deploy --only database`.

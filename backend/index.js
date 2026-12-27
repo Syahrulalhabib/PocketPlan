@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
-import { initFirebaseAdmin, getDb, getAdminAuth } from './lib/firebaseAdmin.js';
+import { initFirebaseAdmin, getDb, getDbMode, getAdminAuth } from './lib/firebaseAdmin.js';
 import {
   handleTelegramUpdate,
   generateLinkCode,
@@ -132,7 +132,16 @@ const requireAuth = async (req, res, next) => {
   }
 };
 
-app.get('/health', (_, res) => res.json({ ok: true, useFirestore }));
+app.get('/health', (_, res) => res.json({ ok: true, useFirestore, useDatabase: useFirestore, dbMode: getDbMode() }));
+
+const ALLOWED_SCAN_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif'
+]);
+const MAX_SCAN_BASE64_LEN = 12 * 1024 * 1024; // ~9 MB raw image
 
 app.post('/api/scan-receipt', requireAuth, async (req, res) => {
   // Rate limit: 30 scans per 15 minutes per user
@@ -140,13 +149,20 @@ app.post('/api/scan-receipt', requireAuth, async (req, res) => {
   if (!rl.allowed) return res.status(429).json({ ok: false, error: `Pocky lagi istirahat sejenak. Tolong coba lagi dalam ${rl.retryAfterSec} detik ya! ⏳` });
 
   const { imageBase64, mimeType } = req.body || {};
-  if (!imageBase64) {
+  if (!imageBase64 || typeof imageBase64 !== 'string') {
     return res.status(400).json({ ok: false, error: 'Data gambar (imageBase64) wajib disertakan' });
+  }
+  if (imageBase64.length > MAX_SCAN_BASE64_LEN) {
+    return res.status(413).json({ ok: false, error: 'Ukuran gambar terlalu besar. Maksimal 9 MB.' });
+  }
+  const normalizedMime = String(mimeType || 'image/jpeg').trim().toLowerCase();
+  if (!ALLOWED_SCAN_MIME_TYPES.has(normalizedMime)) {
+    return res.status(400).json({ ok: false, error: 'Format gambar tidak didukung. Gunakan JPG, PNG, WebP, atau HEIC/HEIF.' });
   }
   try {
     const result = await scanReceiptWithGemini({
       imageBase64,
-      mimeType: mimeType || 'image/jpeg'
+      mimeType: normalizedMime
     });
     if (result && result.notReceipt) {
       return res.status(422).json(result);
@@ -235,7 +251,7 @@ app.post('/api/telegram/cancel-link-code', requireAuth, async (req, res) => {
 });
 
 function getValidAdminSecrets() {
-  return [process.env.ADMIN_SECRET, process.env.CRON_SECRET, process.env.TELEGRAM_WEBHOOK_SECRET]
+  return [process.env.ADMIN_SECRET, process.env.CRON_SECRET]
     .map((s) => (s || '').trim())
     .filter(Boolean);
 }
@@ -253,7 +269,7 @@ app.all('/api/cron/reminders', async (req, res) => {
     req.headers['x-vercel-cron'] === '1';
   const validSecrets = getValidAdminSecrets();
   const incoming = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '').trim() ||
-    req.headers['x-admin-secret'] || req.query?.secret;
+    req.headers['x-admin-secret'];
 
   const isAuthorized = isVercelCron || (validSecrets.length > 0 && validSecrets.includes(incoming));
   if (!isAuthorized) {
@@ -566,18 +582,33 @@ app.post('/api/transactions', requireAuth, async (req, res) => {
   const b = req.body || {};
 
   // Whitelist + validate fields
+  const MAX_MONEY = 1_000_000_000_000;
   const type = b.type;
   if (type !== 'Income' && type !== 'Expense') return res.status(400).json({ error: 'type harus "Income" atau "Expense"' });
   const amount = Number(b.amount);
-  if (!amount || amount <= 0) return res.status(400).json({ error: 'amount harus angka > 0' });
-  const category = String(b.category || 'Other');
-  const description = String(b.description || '');
+  if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_MONEY) {
+    return res.status(400).json({ error: 'amount harus angka > 0' });
+  }
+  const category = String(b.category || 'Other').trim().slice(0, 60) || 'Other';
+  const description = String(b.description || '').trim().slice(0, 300);
   const date = String(b.date || new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'date harus format YYYY-MM-DD' });
 
   const payload = { type, amount, category, description, date, createdAt: new Date().toISOString() };
-  if (b.paymentMethod) payload.paymentMethod = String(b.paymentMethod);
-  if (b.goalBackup && typeof b.goalBackup === 'object') payload.goalBackup = b.goalBackup;
+  if (b.paymentMethod) payload.paymentMethod = String(b.paymentMethod).trim().slice(0, 40);
+  if (b.goalBackup && typeof b.goalBackup === 'object' && !Array.isArray(b.goalBackup)) {
+    const gbName = String(b.goalBackup.name || '').trim().slice(0, 120);
+    const gbTarget = Number(b.goalBackup.target);
+    if (gbName && Number.isFinite(gbTarget) && gbTarget > 0 && gbTarget <= MAX_MONEY) {
+      payload.goalBackup = {
+        name: gbName,
+        target: gbTarget,
+        amount: Math.max(0, Math.min(MAX_MONEY, Number(b.goalBackup.amount) || 0)),
+        type: String(b.goalBackup.type || 'Saving').trim().slice(0, 30),
+        createdAt: String(b.goalBackup.createdAt || new Date().toISOString()).slice(0, 40)
+      };
+    }
+  }
 
   if (!useFirestore) {
     const list = getDemoTransactions(uid);
@@ -638,12 +669,15 @@ app.post('/api/goals', requireAuth, async (req, res) => {
   const b = req.body || {};
 
   // Whitelist + validate fields
-  const name = String(b.name || '').trim();
+  const MAX_MONEY = 1_000_000_000_000;
+  const name = String(b.name || '').trim().slice(0, 120);
   if (!name) return res.status(400).json({ error: 'name wajib diisi' });
   const target = Number(b.target);
-  if (!target || target <= 0) return res.status(400).json({ error: 'target harus angka > 0' });
-  const type = String(b.type || 'Saving');
-  const amount = Number(b.amount) || 0;
+  if (!Number.isFinite(target) || target <= 0 || target > MAX_MONEY) {
+    return res.status(400).json({ error: 'target harus angka > 0' });
+  }
+  const type = String(b.type || 'Saving').trim().slice(0, 30) || 'Saving';
+  const amount = Math.max(0, Math.min(MAX_MONEY, Number(b.amount) || 0));
 
   const payload = { name, target, type, amount, createdAt: new Date().toISOString() };
 

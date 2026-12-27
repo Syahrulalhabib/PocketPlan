@@ -4,6 +4,7 @@ import { useAuth } from '../providers/AuthProvider.jsx';
 import { useTheme } from '../providers/ThemeProvider.jsx';
 import { EyeIcon, SunIcon, MoonIcon } from '../components/Icons.jsx';
 import SavingsMascot from '../components/SavingsMascot.jsx';
+import { toUserFriendlyError } from '../utils/sanitize.js';
 import pocketLogo from '../assets/pocket-logo.svg';
 
 const LoginPage = () => {
@@ -86,7 +87,7 @@ const LoginPage = () => {
       } else if (err?.code === 'auth/account-exists-with-different-credential') {
         setError('This email is already registered with email/password. Please sign in with your password.');
       } else {
-        setError(err?.message || 'Google sign-in failed. Please try again.');
+        setError(toUserFriendlyError(err, 'Google sign-in failed. Please try again.'));
       }
     } finally {
       setLoading(false);
@@ -105,7 +106,7 @@ const LoginPage = () => {
       await resetPassword(email);
       setStatus('Password reset email sent. Please check your inbox or spam folder.');
     } catch (err) {
-      setError(err?.message || 'Failed to send reset email. Please try again.');
+      setError(toUserFriendlyError(err, 'Failed to send reset email. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -128,14 +129,14 @@ const LoginPage = () => {
         navigate('/dashboard');
       }
     } catch (err) {
-      setError(err?.message || 'Gagal login via Telegram. Pastikan kode benar.');
+      setError(toUserFriendlyError(err, 'Gagal login via Telegram. Pastikan kode benar.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className={`auth-page ${isDark ? 'theme-dark' : ''}`}>
+    <main className={`auth-page ${isDark ? 'theme-dark' : ''}`}>
       <div className="auth-panel card">
         <div className="auth-top-nav">
           <Link to="/" className="mini-link auth-back-link">
@@ -200,7 +201,7 @@ const LoginPage = () => {
             <a
               href="https://t.me/yourpocketplan_bot"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="pill btn-secondary auth-submit"
               style={{ textAlign: 'center', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
@@ -268,7 +269,7 @@ const LoginPage = () => {
       <div className="auth-hero">
         <SavingsMascot mode="hero" />
       </div>
-    </div>
+    </main>
   );
 };
 

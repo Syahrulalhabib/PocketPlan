@@ -91,7 +91,7 @@ Managing personal finances often feels intimidating, tedious, or dry. Spreadshee
 |-------|-----------|
 | **Frontend** | React 18, Vite, React Router 6, Chart.js, CSS3 Modular System |
 | **Backend** | Node.js, Express.js, Firebase Admin SDK, Helmet, CORS |
-| **Database & Auth** | Google Cloud Firestore, Firebase Authentication |
+| **Database & Auth** | Firebase Realtime Database (primary), Firebase Authentication *(Firestore retained as temporary rollback archive)* |
 | **Telegram Bot** | Telegram Bot API, Natural Language Parser |
 | **AI** | Google Gemini API (Receipt OCR Scanner) |
 | **Testing** | Playwright (E2E + Security), Node.js Assert (Unit) |
@@ -171,6 +171,7 @@ Create `.env` in `frontend/`:
 VITE_FIREBASE_API_KEY=your_api_key
 VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_DATABASE_URL=https://your-project-id-default-rtdb.asia-southeast1.firebasedatabase.app
 VITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 VITE_FIREBASE_APP_ID=your_app_id

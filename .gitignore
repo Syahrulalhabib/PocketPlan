@@ -29,6 +29,9 @@ output_rekap.csv
 # Screenshots
 screenshots/
 
+# Local database backups (never commit user data)
+backups/
+
 # Vercel local state
 .vercel
 

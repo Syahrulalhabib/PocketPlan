@@ -1,5 +1,6 @@
 import Modal from './Modal.jsx';
 import { CameraIcon, CheckIcon } from './Icons.jsx';
+import { sanitizeImageSrc } from '../utils/sanitize.js';
 
 export const PRESET_AVATARS = [
   { id: 'piggy', label: 'Piggy Bank', url: '/pocket-logo.svg', emoji: '🐷' },
@@ -25,7 +26,7 @@ const AvatarPickerModal = ({
         <div className="avatar-modal-preview">
           <div className="preview-ring">
             <img
-              src={modalPhotoURL || '/pocket-logo.svg'}
+              src={sanitizeImageSrc(modalPhotoURL, '/pocket-logo.svg')}
               alt="Avatar preview"
               className="preview-img"
             />

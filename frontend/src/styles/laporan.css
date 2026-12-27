@@ -39,7 +39,7 @@
   background: #e45153;
   color: #fff;
   border: none;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 700;
   font-size: 0.92rem;
   padding: 10px 22px;
@@ -75,7 +75,7 @@
   background: #e45153;
   color: #fff;
   border: none;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 700;
   font-size: 14px;
   padding: 13px 24px;
@@ -110,7 +110,7 @@
   box-shadow: 0 6px 30px rgba(0, 0, 0, 0.06);
   border: 1px solid rgba(0, 0, 0, 0.06);
   color: #1f1f1f;
-  font-family: 'Poppins', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   box-sizing: border-box;
 }
 

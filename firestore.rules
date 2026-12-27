@@ -6,14 +6,56 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidTransaction(data) {
+      return (data.type == 'Income' || data.type == 'Expense')
+        && data.amount is number && data.amount > 0 && data.amount <= 1000000000000
+        && isNonEmptyString(data.category, 60)
+        && isOptionalString(data, 'description', 300)
+        && isOptionalString(data, 'paymentMethod', 40)
+        && data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidGoal(data) {
+      return isNonEmptyString(data.name, 120)
+        && data.target is number && data.target > 0 && data.target <= 1000000000000
+        && (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 1000000000000))
+        && isOptionalString(data, 'category', 60)
+        && isOptionalString(data, 'type', 30);
+    }
+
+    // Internal Telegram-linking / streak fields can only be changed by Admin SDK (backend)
+    function noRestrictedUserFieldChanges() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['telegramChatId', 'telegramUsername', 'linkCompletedAt', 'unlinkedAt', 'currentStreak', 'bestStreak']);
+    }
+
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && !('telegramChatId' in request.resource.data)
+        && !('unlinkedAt' in request.resource.data);
+      allow update: if isOwner(userId) && noRestrictedUserFieldChanges();
+      allow delete: if false;
 
       match /transactions/{transactionId} {
-        allow read, write: if isOwner(userId);
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidTransaction(request.resource.data);
       }
 
       match /goals/{goalId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidGoal(request.resource.data);
+      }
+
+      match /budgets/{budgetId} {
         allow read, write: if isOwner(userId);
       }
     }
@@ -23,4 +65,3 @@ service cloud.firestore {
     }
   }
 }
-

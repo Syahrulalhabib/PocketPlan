@@ -23,9 +23,10 @@ import {
   TelegramIcon
 } from '../components/Icons.jsx';
 import { formatRupiah, evaluatePasswordStrength } from '../utils/formatters.js';
+import { sanitizeImageSrc, toUserFriendlyError } from '../utils/sanitize.js';
 
 const ProfilePage = () => {
-  const { user, updateProfileInfo } = useAuth();
+  const { user, updateProfileInfo, changePassword } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { summary, transactions, goals } = useData();
   const isDark = theme === 'dark';
@@ -56,10 +57,15 @@ const ProfilePage = () => {
     }
     try {
       setIsSubmitting(true);
-      await updateProfileInfo({ name: name.trim(), email: email.trim(), photoURL });
+      const safePhoto = photoURL ? sanitizeImageSrc(photoURL, '') : '';
+      if (photoURL && !safePhoto) {
+        setStatus({ type: 'error', text: 'URL foto avatar tidak valid atau tidak didukung.' });
+        return;
+      }
+      await updateProfileInfo({ name: name.trim(), email: email.trim(), photoURL: safePhoto });
       setStatus({ type: 'success', text: 'Profile details successfully updated!' });
     } catch (err) {
-      setStatus({ type: 'error', text: err?.message || 'Failed to update profile details.' });
+      setStatus({ type: 'error', text: toUserFriendlyError(err, 'Failed to update profile details.') });
     } finally {
       setIsSubmitting(false);
     }
@@ -82,11 +88,12 @@ const ProfilePage = () => {
     }
     try {
       setIsSubmitting(true);
+      await changePassword(password);
       setStatus({ type: 'success', text: 'Password updated successfully!' });
       setPassword('');
       setConfirm('');
     } catch (err) {
-      setStatus({ type: 'error', text: err?.message || 'Failed to update password.' });
+      setStatus({ type: 'error', text: toUserFriendlyError(err, 'Failed to update password.') });
     } finally {
       setIsSubmitting(false);
     }
@@ -99,13 +106,18 @@ const ProfilePage = () => {
 
   const handleSavePhoto = async () => {
     try {
+      const safePhoto = sanitizeImageSrc(modalPhotoURL, '');
+      if (!safePhoto) {
+        setStatus({ type: 'error', text: 'Invalid image URL. Use an https:// link or raster image.' });
+        return;
+      }
       setIsSubmitting(true);
-      setPhotoURL(modalPhotoURL);
-      await updateProfileInfo({ name, email, photoURL: modalPhotoURL });
+      setPhotoURL(safePhoto);
+      await updateProfileInfo({ name, email, photoURL: safePhoto });
       setStatus({ type: 'success', text: 'Profile avatar updated!' });
       setShowPhotoModal(false);
     } catch (err) {
-      setStatus({ type: 'error', text: err?.message || 'Failed to update avatar.' });
+      setStatus({ type: 'error', text: toUserFriendlyError(err, 'Failed to update avatar.') });
     } finally {
       setIsSubmitting(false);
     }

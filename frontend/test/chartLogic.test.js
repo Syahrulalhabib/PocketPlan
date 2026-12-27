@@ -1,5 +1,6 @@
 import assert from 'node:assert';
 import { evaluatePasswordStrength, stripUndefined, isDummyEmail } from '../src/utils/formatters.js';
+import { sanitizeHref, sanitizeImageSrc, toUserFriendlyError } from '../src/utils/sanitize.js';
 import { SMART_TIPS } from '../src/utils/smartTips.js';
 
 const toLocalDayKey = (date) =>
@@ -93,5 +94,21 @@ assert.strictEqual(sorted[0].id, 'tx-bot-just-now', 'T9-A: Newly added bot trans
 assert.strictEqual(sorted[1].id, 'tx-morning');
 assert.strictEqual(sorted[2].id, 'tx-old-day');
 
+// 8. Verify URL & image sanitizers block dangerous schemes and SVG data URIs
+assert.strictEqual(sanitizeHref('https://pocketplan.ai.id/'), 'https://pocketplan.ai.id/');
+assert.strictEqual(sanitizeHref('/demo'), '/demo');
+assert.strictEqual(sanitizeHref('javascript:alert(1)'), '#');
+assert.strictEqual(sanitizeHref('data:text/html,<script>alert(1)</script>'), '#');
+assert.strictEqual(sanitizeImageSrc('/pocket-logo.svg'), '/pocket-logo.svg');
+assert.strictEqual(sanitizeImageSrc('https://example.com/a.webp'), 'https://example.com/a.webp');
+assert.strictEqual(sanitizeImageSrc('data:image/png;base64,iVBORw0KGgo='), 'data:image/png;base64,iVBORw0KGgo=');
+assert.strictEqual(sanitizeImageSrc('data:image/svg+xml;base64,PHN2Zz4='), '');
+assert.strictEqual(sanitizeImageSrc('javascript:alert(1)'), '');
+assert.strictEqual(sanitizeImageSrc('//evil.example/x.png'), '');
+
+// 9. Verify error sanitizer never leaks internal provider names
+const leakedMsg = toUserFriendlyError({ message: 'FirebaseError: Missing or insufficient permissions in Firestore' }, 'Gagal menyimpan.');
+assert.strictEqual(/firebase|firestore/i.test(leakedMsg), false);
+assert.strictEqual(toUserFriendlyError({ code: 'auth/requires-recent-login' }), 'Demi keamanan, silakan login ulang terlebih dahulu lalu coba lagi.');
 
 console.log('All logic tests passed successfully.');

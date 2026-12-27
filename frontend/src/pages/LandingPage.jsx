@@ -1,54 +1,264 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../providers/ThemeProvider.jsx';
-import { SunIcon, MoonIcon } from '../components/Icons.jsx';
-import FloatingMascot from '../components/FloatingMascot.jsx';
+import {
+  SunIcon,
+  MoonIcon,
+  WalletIcon,
+  TargetIcon,
+  FileTextIcon,
+  AwardIcon,
+  TelegramIcon
+} from '../components/Icons.jsx';
+import FloatingMascot, { PockySvg } from '../components/FloatingMascot.jsx';
+import { KoinySvg } from '../components/LuckyCoinMascot.jsx';
+import { IncomeMascot, ExpenseMascot } from '../components/StatCardMascots.jsx';
 import pocketLogo from '../assets/pocket-logo.svg';
 
 const botUsername = import.meta.env.VITE_TELEGRAM_BOT_USERNAME || 'yourpocketplan_bot';
 const telegramUrl = `https://t.me/${botUsername}`;
 
-// ——— SVG trust icons ———
-const CloudSyncIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 16a4 4 0 01-.88-7.9A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" /></svg>
-);
-const ShieldIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-);
-const SparkIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l2.4 7.2H22l-6.2 4.5 2.4 7.3L12 16.5l-6.2 4.5 2.4-7.3L2 9.2h7.6z" /></svg>
+// Uniform stroke icons (1.75px) matching existing Icons.jsx language
+const LinkIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </svg>
 );
 
-// ——— 6 Features (symmetrical 3x2) ———
+const ArrowUpRightIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="7" y1="17" x2="17" y2="7" />
+    <polyline points="7 7 17 7 17 17" />
+  </svg>
+);
+
+const ArrowRightIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="5" y1="12" x2="19" y2="12" />
+    <polyline points="12 5 19 12 12 19" />
+  </svg>
+);
+
+const PlusToggleIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+);
+
+const GlobeIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <line x1="2" y1="12" x2="22" y2="12" />
+    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+  </svg>
+);
+
+const SendIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+  </svg>
+);
+
+const TgBackIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="19" y1="12" x2="5" y2="12" />
+    <polyline points="12 19 5 12 12 5" />
+  </svg>
+);
+
+const TgMoreIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="12" cy="5" r="1.8" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="12" cy="19" r="1.8" />
+  </svg>
+);
+
+const TgClipIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+  </svg>
+);
+
+const TgSmileIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+    <line x1="9" y1="9" x2="9.01" y2="9" />
+    <line x1="15" y1="9" x2="15.01" y2="9" />
+  </svg>
+);
+
+const TgDoubleCheckIcon = ({ size = 15 }) => (
+  <svg width={size} height={size} viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <polyline points="1 7.5 4.5 11 11 3" />
+    <polyline points="6 7.5 9.5 11 16 3" />
+  </svg>
+);
+
+// Core capabilities (PaperInk-inspired 1px hairline 3x2 grid)
 const features = [
-  { icon: '🤖', title: 'Pocky Telegram Bot', desc: 'Log expenses as easily as sending a chat message. Physical receipts are automatically scanned by Gemini AI and categorized instantly.', featured: true, badge: 'Core Feature' },
-  { icon: '🎯', title: 'Smart Savings Goals', desc: 'Set dream savings targets — from emergency funds to big purchases. Target progress stays automatically synced with your live balance.', featured: true, badge: 'Popular' },
-  { icon: '💰', title: 'Track Balance & Cashflow', desc: 'Monitor daily income and spending without manual calculations. Know your exact net balance in real time across all devices.' },
-  { icon: '📊', title: 'Monthly Reports & Analytics', desc: 'Understand spending habits through visual cashflow charts, category breakdowns, and export clean printable PDF reports.' },
-  { icon: '🔥', title: 'Streaks & Milestones', desc: 'Build lasting financial discipline with consecutive logging streaks and collect milestone achievement badges along the way.' },
-  { icon: '🔗', title: 'Telegram ↔ Web Sync', desc: 'One account seamlessly linked across platforms. Log transactions on Telegram on-the-go, and inspect in-depth analytics on web anytime.', badge: 'Seamless' }
+  {
+    index: '01',
+    icon: <TelegramIcon size={20} />,
+    title: 'Pocky Telegram Bot',
+    desc: 'Log expenses as easily as sending a chat message. Physical receipts are scanned by Gemini AI and categorized automatically.'
+  },
+  {
+    index: '02',
+    icon: <TargetIcon size={20} />,
+    title: 'Smart Savings Goals',
+    desc: 'Set clear savings targets from emergency funds to big purchases. Progress stays synced with your live net balance.'
+  },
+  {
+    index: '03',
+    icon: <WalletIcon size={20} />,
+    title: 'Balance & Cashflow',
+    desc: 'Monitor daily income and spending without spreadsheet formulas. Know your exact balance in real time across devices.'
+  },
+  {
+    index: '04',
+    icon: <FileTextIcon size={20} />,
+    title: 'Reports & Analytics',
+    desc: 'Inspect spending patterns through visual cashflow charts, category breakdowns, and clean printable PDF reports.'
+  },
+  {
+    index: '05',
+    icon: <AwardIcon size={20} />,
+    title: 'Streaks & Milestones',
+    desc: 'Build lasting financial discipline with consecutive logging streaks and collect milestone achievements along the way.'
+  },
+  {
+    index: '06',
+    icon: <LinkIcon size={20} />,
+    title: 'Telegram ↔ Web Sync',
+    desc: 'One account linked across platforms with one-time verification codes. Log in Telegram on the go, analyze on the web.'
+  }
 ];
 
 const steps = [
-  { step: '1', title: 'Start on Telegram or Web', desc: 'Open @yourpocketplan_bot on Telegram or access the Pocketplan web app directly from your browser without complex setup.' },
-  { step: '2', title: 'Log Spending in Plain Text', desc: 'Type quick natural messages like "kopi 25k", upload receipt photos, or use the quick form on the web dashboard.' },
-  { step: '3', title: 'Track Habits & Export Reports', desc: 'Keep spending within category budgets, maintain your daily logging streak, and download clean reports whenever needed.' }
+  {
+    num: '01',
+    title: 'Start on Telegram or Web',
+    desc: `Open @${botUsername} on Telegram or launch the Pocketplan web app directly from your browser with no complex setup.`
+  },
+  {
+    num: '02',
+    title: 'Log Spending in Plain Text',
+    desc: 'Send natural messages like "kopi 25k", upload a receipt photo for AI scanning, or enter transactions on the web dashboard.'
+  },
+  {
+    num: '03',
+    title: 'Track Habits & Export Reports',
+    desc: 'Stay within category budgets, keep your daily logging streak alive, and export clean printable monthly reports anytime.'
+  }
 ];
 
-// System bot commands & real bot replies
+const companions = [
+  {
+    name: 'Pocky',
+    role: 'Chat & Tips Assistant',
+    desc: 'Logs expenses from Telegram and surfaces contextual budgeting tips.',
+    render: () => <PockySvg width={56} height={60} />
+  },
+  {
+    name: 'Koiny',
+    role: 'Savings Companion',
+    desc: 'Celebrates every milestone as you build consistent saving habits.',
+    render: () => <KoinySvg size={58} />
+  },
+  {
+    name: 'Pundi',
+    role: 'Income Tracker',
+    desc: 'Tracks inflows, bonuses, and steady cashflow growth on your dashboard.',
+    render: () => <IncomeMascot size={56} />
+  },
+  {
+    name: 'Hematy',
+    role: 'Spending Guard',
+    desc: 'Keeps daily expenses visible so your category budgets stay safe.',
+    render: () => <ExpenseMascot size={56} />
+  }
+];
+
+// Real Indonesian bot commands & responses preserved alongside English UI tagline
 const botCommands = [
-  { cmd: '/catat', example: 'nasi padang 32000', reply: '✅ Pengeluaran Rp 32.000 (Makanan) berhasil dicatat.\nSaldo Anda telah diperbarui secara otomatis.' },
-  { cmd: '/saldo', example: '', reply: '💰 Saldo Saat Ini: Rp 3.250.000\n📥 Pemasukan: Rp 5.000.000 | 📤 Pengeluaran: Rp 1.750.000' },
-  { cmd: '/budget', example: '', reply: '🍽️ Anggaran Makanan: Rp 850.000 / Rp 1.500.000 (56% terpakai) • Status: Aman ✅' },
-  { cmd: '/streak', example: '', reply: '🔥 Status Streak: 7 hari berturut-turut aktif!\nRekor terbaik: 14 hari ✨' },
-  { cmd: '/goal', example: '', reply: '🎯 Target "Dana Darurat": Rp 5.000.000 / Rp 10.000.000 (50% tercapai)' }
+  {
+    cmd: '/catat',
+    hint: 'Log expense',
+    example: 'nasi padang 32000',
+    title: 'Pengeluaran Berhasil Dicatat',
+    lines: [
+      { k: 'Nominal', v: 'Rp 32.000' },
+      { k: 'Kategori', v: 'Makanan' },
+      { k: 'Status', v: 'Saldo diperbarui otomatis' }
+    ]
+  },
+  {
+    cmd: '/saldo',
+    hint: 'Check balance',
+    example: '',
+    title: 'Ringkasan Saldo Saat Ini',
+    lines: [
+      { k: 'Saldo', v: 'Rp 3.250.000' },
+      { k: 'Pemasukan', v: 'Rp 5.000.000' },
+      { k: 'Pengeluaran', v: 'Rp 1.750.000' }
+    ]
+  },
+  {
+    cmd: '/budget',
+    hint: 'Budget status',
+    example: '',
+    title: 'Anggaran Makanan',
+    lines: [
+      { k: 'Terpakai', v: 'Rp 850.000 / Rp 1.500.000' },
+      { k: 'Rasio', v: '56% terpakai' },
+      { k: 'Status', v: 'Aman' }
+    ]
+  },
+  {
+    cmd: '/streak',
+    hint: 'Daily streak',
+    example: '',
+    title: 'Status Streak Aktif',
+    lines: [
+      { k: 'Aktif', v: '7 hari berturut-turut' },
+      { k: 'Rekor', v: '14 hari terbaik' },
+      { k: 'Catatan', v: 'Konsistensi berjalan lancar' }
+    ]
+  },
+  {
+    cmd: '/goal',
+    hint: 'Savings goal',
+    example: '',
+    title: 'Target: Dana Darurat',
+    lines: [
+      { k: 'Terkumpul', v: 'Rp 5.000.000 / Rp 10.000.000' },
+      { k: 'Progres', v: '50% tercapai' },
+      { k: 'Aksi', v: 'Tersinkron dengan saldo web' }
+    ]
+  }
 ];
 
 const faqs = [
-  { q: 'Is Pocketplan completely free to use?', a: 'Yes, all tracking features across both the Pocky Telegram bot and the web dashboard are 100% free with no charges.' },
-  { q: 'Do I need to create a website account?', a: 'Not required. You can manage and log expenses entirely through the Telegram bot. A web account is optional if you want interactive analytics charts and printable reports.' },
-  { q: 'How secure is my financial data?', a: 'Your financial data is private and only accessible by your account. Account linking between Telegram and web is secured with one-time verification codes.' },
-  { q: 'Can I use Pocketplan without Telegram?', a: 'Absolutely. You can register and use the web dashboard directly to record transactions, manage budgets, and track your savings goals.' }
+  {
+    q: 'Is Pocketplan completely free to use?',
+    a: 'Yes, all tracking features across both the Pocky Telegram bot and the web dashboard are 100% free with no hidden charges.'
+  },
+  {
+    q: 'Do I need to create a website account?',
+    a: 'Not required. You can manage and log expenses entirely through the Telegram bot. A web account is optional when you want interactive analytics charts and printable reports.'
+  },
+  {
+    q: 'How secure is my financial data?',
+    a: 'Your financial data is private and accessible only by your account. Linking Telegram and web uses expiring one-time verification codes.'
+  },
+  {
+    q: 'Can I use Pocketplan without Telegram?',
+    a: 'Absolutely. You can register and use the web dashboard directly to record transactions, manage budgets, and track savings goals.'
+  }
 ];
 
 const LandingPage = () => {
@@ -56,12 +266,19 @@ const LandingPage = () => {
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
-  const [openFaq, setOpenFaq] = useState(null);
+  const [openFaq, setOpenFaq] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeCmd, setActiveCmd] = useState(0);
-  const observerRef = useRef(null);
+  const [scrolled, setScrolled] = useState(false);
 
   const toggleFaq = (i) => setOpenFaq((prev) => (prev === i ? null : i));
+
+  useEffect(() => {
+    document.documentElement.classList.add('lp-route');
+    return () => {
+      document.documentElement.classList.remove('lp-route');
+    };
+  }, []);
 
   useEffect(() => {
     document.title = 'Pocketplan – Smart Finance in Your Pocket';
@@ -75,24 +292,10 @@ const LandingPage = () => {
   }, []);
 
   useEffect(() => {
-    const sections = document.querySelectorAll('.landing-section');
-    if ('IntersectionObserver' in window) {
-      observerRef.current = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-visible');
-            }
-          });
-        },
-        { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
-      );
-      sections.forEach((sec) => observerRef.current?.observe(sec));
-    } else {
-      sections.forEach((sec) => sec.classList.add('is-visible'));
-    }
-
-    return () => observerRef.current?.disconnect();
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
@@ -114,13 +317,13 @@ const LandingPage = () => {
 
   return (
     <div className="landing-wrap">
-      {/* Navbar */}
-      <header className="landing-nav">
+      {/* Header */}
+      <header className={`landing-nav ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="landing-nav-inner">
-          <div className="brand" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
-            <img src={pocketLogo} alt="Pocketplan logo" className="brand-logo" />
+          <Link to="/" className="brand landing-brand" aria-label="Pocketplan home">
+            <img src={pocketLogo} alt="Pocketplan logo" className="brand-logo" width="34" height="34" />
             <span className="brand-title">Pocketplan</span>
-          </div>
+          </Link>
 
           <nav className="landing-nav-links" aria-label="Public Navigation">
             <a href="/features" onClick={(e) => handleNavClick('features', e)} className="landing-nav-link">Features</a>
@@ -132,12 +335,12 @@ const LandingPage = () => {
           <div className="landing-nav-actions">
             <button
               type="button"
-              className="theme-btn-topbar"
+              className="lp-icon-btn"
               onClick={toggleTheme}
               aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
               title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
             >
-              {isDark ? <SunIcon size={18} /> : <MoonIcon size={18} />}
+              {isDark ? <SunIcon size={17} /> : <MoonIcon size={17} />}
             </button>
             <Link to="/login" className="btn-landing-login">Login</Link>
             <Link to="/registration" className="btn-landing-register">Register</Link>
@@ -149,7 +352,7 @@ const LandingPage = () => {
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 {mobileMenuOpen ? (
                   <>
                     <line x1="18" y1="6" x2="6" y2="18" />
@@ -157,9 +360,9 @@ const LandingPage = () => {
                   </>
                 ) : (
                   <>
-                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="7" x2="21" y2="7" />
                     <line x1="3" y1="12" x2="21" y2="12" />
-                    <line x1="3" y1="18" x2="21" y2="18" />
+                    <line x1="3" y1="17" x2="21" y2="17" />
                   </>
                 )}
               </svg>
@@ -182,240 +385,326 @@ const LandingPage = () => {
       </header>
 
       <main id="main-content">
-        {/* Hero — Spacious, wide layout */}
+        {/* Hero — Asymmetric 2-column editorial layout */}
         <section className="landing-hero">
-        <div className="landing-hero-content">
-          <h1 className="landing-hero-title">
-            Smart Expense Tracking Without the Hassle with <span className="brand-highlight">Pocky</span>
-          </h1>
-          <p className="landing-hero-desc">
-            Effortlessly manage daily cashflow, reach your savings goals, and stay on top of your financial health right from Telegram or a modern web dashboard.
-          </p>
-          <div className="landing-hero-cta">
-            <a href={telegramUrl} target="_blank" rel="noreferrer" className="cta-primary">
-              Start via Telegram
-            </a>
-            <Link to="/demo" className="cta-secondary">
-              Try Interactive Demo
-            </Link>
-          </div>
-          <div className="hero-trust-strip">
-            <div className="trust-item">
-              <span className="trust-icon-svg"><CloudSyncIcon /></span>
-              <span>Real-time Cloud Sync</span>
+          <div className="landing-hero-inner">
+            <div className="landing-hero-content">
+              <div className="lp-eyebrow">
+                <span className="lp-eyebrow-rule" aria-hidden="true" />
+                <span>Personal Finance · Web &amp; Telegram</span>
+              </div>
+              <h1 className="landing-hero-title">
+                Smart Expense Tracking Without the Hassle with <span className="lp-accent">Pocky</span>
+              </h1>
+              <p className="landing-hero-desc">
+                Effortlessly manage daily cashflow, reach your savings goals, and stay on top of your financial health right from Telegram or a modern web dashboard.
+              </p>
+              <div className="landing-hero-cta">
+                <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="cta-primary">
+                  <TelegramIcon size={16} />
+                  <span>Start via Telegram</span>
+                </a>
+                <Link to="/demo" className="cta-secondary">
+                  <span>Try Interactive Demo</span>
+                  <ArrowRightIcon size={15} />
+                </Link>
+              </div>
+              <p className="lp-hero-meta">
+                <span>Real-time sync</span>
+                <span className="lp-dot" aria-hidden="true" />
+                <span>One-time code link</span>
+                <span className="lp-dot" aria-hidden="true" />
+                <span>Free to use</span>
+              </p>
             </div>
-            <div className="trust-item">
-              <span className="trust-icon-svg"><ShieldIcon /></span>
-              <span>Encrypted Verification</span>
-            </div>
-            <div className="trust-item">
-              <span className="trust-icon-svg"><SparkIcon /></span>
-              <span>100% Free to Use</span>
-            </div>
-          </div>
-        </div>
 
-        {/* Telegram Frame Preview */}
-        <div className="landing-hero-preview">
-          <div className="preview-window-bar">
-            <div className="window-dots">
-              <span className="window-dot dot-red" />
-              <span className="window-dot dot-yellow" />
-              <span className="window-dot dot-green" />
-            </div>
-            <span className="window-badge">Telegram Cloud Sync</span>
-            <span style={{ width: '38px' }} />
-          </div>
-
-          <div className="telegram-card-header">
-            <div className="telegram-avatar">
-              <img src={pocketLogo} alt="Pocketplan Bot" width="52" height="52" fetchpriority="high" />
-            </div>
-            <div className="telegram-info">
-              <p className="telegram-card-bot-title">Pocky — Pocketplan Bot</p>
-              <p>● Online • Your Financial Companion</p>
-            </div>
-          </div>
-          <div className="telegram-chat-body">
-            <div className="chat-bubble user">
-              nasi padang 32000
-              <div className="chat-bubble-footer">12:30 PM <span className="bubble-check">✓✓</span></div>
-            </div>
-            <div className="chat-bubble bot">
-              <b>✅ Pengeluaran Berhasil Dicatat</b><br />
-              📁 Kategori: <b>Makanan</b><br />
-              💸 Nominal: <b>Rp 32.000</b><br />
-              💳 Saldo diperbarui otomatis
-              <div className="chat-bubble-footer">12:30 PM</div>
-            </div>
-            <div className="chat-bubble user">
-              /streak
-              <div className="chat-bubble-footer">12:31 PM <span className="bubble-check">✓✓</span></div>
-            </div>
-            <div className="chat-bubble bot">
-              <b>🔥 Status Streak: 7 Hari Aktif</b><br />
-              ✨ Konsistensi pencatatan Anda berjalan lancar!
-              <div className="chat-bubble-footer">12:31 PM</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Social Proof Strip — Generous horizontal ribbon */}
-      <div className="landing-proof-strip">
-        <span className="proof-label">Trusted for everyday financial tracking</span>
-        <span className="proof-divider" />
-        <span className="proof-stat"><strong>100%</strong> Free Forever</span>
-        <span className="proof-stat"><strong>&infin;</strong> Unlimited Transactions</span>
-        <span className="proof-stat"><strong>24/7</strong> Always-On Bot</span>
-      </div>
-
-      {/* Features — 6 Symmetrical Cards */}
-      <section id="features" className="landing-section">
-        <div className="section-head">
-          <div className="section-kicker">Features</div>
-          <h2 className="section-h2">Everything You Need for Effortless Finances</h2>
-          <p className="section-sub">All the tools to manage cashflow, build financial discipline, and hit your target goals across web and chat.</p>
-        </div>
-        <div className="features-grid">
-          {features.map((f, i) => (
-            <div key={i} className={`feature-card ${f.featured ? 'is-featured' : ''}`}>
-              {f.badge && <span className="feature-badge-spotlight">{f.badge}</span>}
-              <div className="feature-emoji">{f.icon}</div>
-              <h3>{f.title}</h3>
-              <p>{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* How It Works — with pipeline connector */}
-      <section id="how-it-works" className="landing-section">
-        <div className="section-head">
-          <div className="section-kicker">How It Works</div>
-          <h2 className="section-h2">Three Simple Steps to Get Started</h2>
-          <p className="section-sub">No complicated setup or downloads required — start right from your browser or chat.</p>
-        </div>
-        <div className="steps-container">
-          <div className="steps-connector" aria-hidden="true" />
-          <div className="steps-grid">
-            {steps.map((s) => (
-              <div key={s.step} className="step-card">
-                <div className="step-number-wrap">
-                  <div className="step-number">{s.step}</div>
+            {/* Authentic Telegram Chat Preview (Light & Dark Telegram Themes) */}
+            <div className="landing-hero-preview tg-client" aria-label="Telegram bot conversation preview">
+              <div className="tg-header">
+                <span className="tg-header-icon" aria-hidden="true"><TgBackIcon size={18} /></span>
+                <div className="tg-avatar">
+                  <img src={pocketLogo} alt="Pocketplan Bot" width="40" height="40" fetchpriority="high" />
                 </div>
-                <h3>{s.title}</h3>
-                <p>{s.desc}</p>
+                <div className="tg-header-meta">
+                  <p className="tg-bot-name">Pocky — Pocketplan</p>
+                  <p className="tg-bot-status">bot</p>
+                </div>
+                <span className="tg-header-icon" aria-hidden="true"><TgMoreIcon size={18} /></span>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Commands — Interactive Tabbed Console */}
-      <section id="commands" className="landing-section">
-        <div className="section-head">
-          <div className="section-kicker">Commands</div>
-          <h2 className="section-h2">Quick Telegram Bot Commands</h2>
-          <p className="section-sub">Tap any command below to preview instant live responses from Pocky assistant.</p>
-        </div>
-        <div className="bot-tabs">
-          <div className="bot-tab-list" role="tablist">
-            {botCommands.map((b, i) => (
-              <button
-                key={b.cmd}
-                role="tab"
-                aria-selected={activeCmd === i}
-                className={`bot-tab ${activeCmd === i ? 'is-active' : ''}`}
-                onClick={() => setActiveCmd(i)}
-              >
-                {b.cmd}
-              </button>
-            ))}
-          </div>
-          <div className="bot-tab-panel" role="tabpanel">
-            <div className="bot-tab-cmd">
-              <span className="bot-cmd-tag">{activeBot.cmd} {activeBot.example}</span>
-              <span className="bot-cmd-badge">Instant Reply</span>
-            </div>
-            <div className="bot-tab-reply" style={{ whiteSpace: 'pre-line' }}>
-              {activeBot.reply}
-            </div>
-            <a href={telegramUrl} target="_blank" rel="noreferrer" className="bot-tab-try">
-              Try in Telegram &rarr;
-            </a>
-          </div>
-        </div>
-      </section>
+              <div className="tg-body">
+                <div className="tg-date-pill">Today</div>
 
-      {/* FAQ Accordion */}
-      <section id="faq" className="landing-section">
-        <div className="section-head">
-          <div className="section-kicker">FAQ</div>
-          <h2 className="section-h2">Frequently Asked Questions</h2>
-          <p className="section-sub">Clear answers on how Pocketplan and your Pocky assistant work together.</p>
-        </div>
-        <div className="faq-list">
-          {faqs.map((f, i) => {
-            const isOpen = openFaq === i;
-            return (
-              <div key={i} className={`faq-item ${isOpen ? 'is-open' : ''}`}>
-                <button
-                  type="button"
-                  className="faq-trigger"
-                  onClick={() => toggleFaq(i)}
-                  aria-expanded={isOpen}
-                >
-                  <span>{f.q}</span>
-                  <svg className="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
-                {isOpen && (
-                  <div className="faq-content">
-                    {f.a}
+                <div className="tg-bubble tg-bubble-out">
+                  <span className="tg-bubble-inline">
+                    <span className="tg-bubble-text">nasi padang 32000</span>
+                    <span className="tg-bubble-meta">
+                      <span>12:30</span>
+                      <TgDoubleCheckIcon size={13} />
+                    </span>
+                  </span>
+                </div>
+
+                <div className="tg-bubble-group">
+                  <div className="tg-bubble tg-bubble-in">
+                    <div className="tg-bubble-text">
+                      <strong>Pengeluaran Berhasil Dicatat</strong><br />
+                      Kategori: <strong>Makanan</strong><br />
+                      Nominal: <strong className="tg-num">Rp 32.000</strong><br />
+                      <span className="tg-bubble-last-row">
+                        <span>Saldo diperbarui otomatis.</span>
+                        <span className="tg-bubble-meta">12:30</span>
+                      </span>
+                    </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                  <div className="tg-inline-kb" aria-hidden="true">
+                    <span className="tg-inline-btn">Cek Saldo</span>
+                    <span className="tg-inline-btn">Riwayat</span>
+                  </div>
+                </div>
 
-      {/* CTA Band before Footer */}
-      <section className="landing-cta-band">
-        <div className="landing-cta-badge">
-          <span className="cta-badge-icon">✨</span>
-          <span>100% Free Forever • No Credit Card</span>
-        </div>
-        <h2>
-          Ready to Master Your Finances with <span className="brand-highlight">Pocky</span>?
-        </h2>
-        <p>
-          Start logging expenses effortlessly from Telegram or explore full analytics on the modern web dashboard.
-        </p>
-        <div className="landing-cta-band-actions">
-          <a href={telegramUrl} target="_blank" rel="noreferrer" className="cta-primary">
-            Start via Telegram
-          </a>
-          <Link to="/registration" className="cta-secondary">
-            Create Web Account
-          </Link>
-        </div>
-      </section>
+                <div className="tg-bubble tg-bubble-out">
+                  <span className="tg-bubble-inline">
+                    <span className="tg-bubble-text tg-cmd-link">/streak</span>
+                    <span className="tg-bubble-meta">
+                      <span>12:31</span>
+                      <TgDoubleCheckIcon size={13} />
+                    </span>
+                  </span>
+                </div>
+
+                <div className="tg-bubble tg-bubble-in">
+                  <div className="tg-bubble-text">
+                    <strong>Status Streak: 7 Hari Aktif</strong><br />
+                    <span className="tg-bubble-last-row">
+                      <span>Konsistensi Anda berjalan lancar.</span>
+                      <span className="tg-bubble-meta">12:31</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="tg-compose-bar" aria-hidden="true">
+                <span className="tg-compose-icon"><TgSmileIcon size={18} /></span>
+                <span className="tg-compose-input">Message</span>
+                <span className="tg-compose-icon"><TgClipIcon size={17} /></span>
+                <span className="tg-compose-send"><SendIcon size={14} /></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Features — 1px Hairline 3x2 Grid */}
+        <section id="features" className="landing-section">
+          <div className="lp-container">
+            <div className="section-head">
+              <div className="section-kicker">01 / Features</div>
+              <h2 className="section-h2">Everything You Need for Effortless Finances</h2>
+              <p className="section-sub">
+                Focused tools to manage cashflow, build daily discipline, and reach your savings targets across web and chat.
+              </p>
+            </div>
+
+            <div className="features-grid">
+              {features.map((f) => (
+                <article key={f.index} className="feature-card">
+                  <div className="feature-card-top">
+                    <div className="feature-icon-box">{f.icon}</div>
+                    <span className="feature-index">{f.index}</span>
+                  </div>
+                  <h3>{f.title}</h3>
+                  <p>{f.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works — Editorial 3-Step Index */}
+        <section id="how-it-works" className="landing-section lp-section-alt">
+          <div className="lp-container">
+            <div className="section-head">
+              <div className="section-kicker">02 / How It Works</div>
+              <h2 className="section-h2">Three Simple Steps to Get Started</h2>
+              <p className="section-sub">
+                No complicated setup or downloads required — start directly from your browser or Telegram.
+              </p>
+            </div>
+
+            <div className="steps-grid">
+              {steps.map((s) => (
+                <div key={s.num} className="step-item">
+                  <span className="step-bar" aria-hidden="true" />
+                  <div className="step-num">{s.num}</div>
+                  <h3>{s.title}</h3>
+                  <p>{s.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Commands — Split Command Ledger */}
+        <section id="commands" className="landing-section">
+          <div className="lp-container">
+            <div className="section-head">
+              <div className="section-kicker">03 / Commands</div>
+              <h2 className="section-h2">Quick Telegram Bot Commands</h2>
+              <p className="section-sub">
+                Select a command to preview how Pocky records and summarizes your finances in chat.
+              </p>
+            </div>
+
+            <div className="cmd-ledger">
+              <div className="cmd-list" role="tablist" aria-label="Telegram bot commands">
+                {botCommands.map((b, i) => (
+                  <button
+                    key={b.cmd}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeCmd === i}
+                    className={`cmd-item ${activeCmd === i ? 'is-active' : ''}`}
+                    onClick={() => setActiveCmd(i)}
+                  >
+                    <span className="cmd-item-name">{b.cmd}</span>
+                    <span className="cmd-item-hint">{b.hint}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="cmd-panel" role="tabpanel">
+                <div className="cmd-panel-head">
+                  <code className="cmd-input">
+                    {activeBot.cmd}
+                    {activeBot.example ? ` ${activeBot.example}` : ''}
+                  </code>
+                  <span className="cmd-meta-label">Bot Response</span>
+                </div>
+
+                <div className="cmd-panel-body">
+                  <div className="cmd-reply-title">{activeBot.title}</div>
+                  <dl className="cmd-kv">
+                    {activeBot.lines.map((row) => (
+                      <div key={row.k}>
+                        <dt>{row.k}</dt>
+                        <dd>{row.v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+
+                <div className="cmd-panel-foot">
+                  <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="cmd-try-link">
+                    <span>Open @{botUsername}</span>
+                    <ArrowUpRightIcon size={15} />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ — PaperInk-style 2-column hairline accordion */}
+        <section id="faq" className="landing-section lp-section-alt">
+          <div className="lp-container">
+            <div className="faq-layout">
+              <div className="faq-intro">
+                <div className="section-kicker">04 / FAQ</div>
+                <h2 className="section-h2">Frequently Asked Questions</h2>
+                <p className="section-sub">
+                  Clear answers on how Pocketplan and your Pocky assistant work together across web and Telegram.
+                </p>
+              </div>
+
+              <div className="faq-list">
+                {faqs.map((f, i) => {
+                  const isOpen = openFaq === i;
+                  return (
+                    <div key={f.q} className={`faq-item ${isOpen ? 'is-open' : ''}`}>
+                      <button
+                        type="button"
+                        className="faq-trigger"
+                        onClick={() => toggleFaq(i)}
+                        aria-expanded={isOpen}
+                      >
+                        <span>{f.q}</span>
+                        <span className="faq-plus" aria-hidden="true">
+                          <PlusToggleIcon size={15} />
+                        </span>
+                      </button>
+                      <div className="faq-body">
+                        <div className="faq-body-inner">
+                          <p>{f.a}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Companions — Existing PocketPlan Mascots in clean hairline grid */}
+        <section id="companions" className="landing-section lp-companions-section">
+          <div className="lp-container">
+            <div className="section-head">
+              <div className="section-kicker">Meet the Companions</div>
+              <h2 className="section-h2">Guided by the Pocketplan Crew</h2>
+              <p className="section-sub">
+                The same friendly mascots from your dashboard keep daily tracking clear, approachable, and consistent.
+              </p>
+            </div>
+            <div className="companions-grid">
+              {companions.map((c) => (
+                <article key={c.name} className="companion-card">
+                  <div className="companion-avatar">{c.render()}</div>
+                  <div className="companion-meta">
+                    <h3>{c.name}</h3>
+                    <span className="companion-role">{c.role}</span>
+                    <p>{c.desc}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA Band — Flat tinted full-width section (no glow, no sparkle pill) */}
+        <section className="landing-cta-band">
+          <div className="lp-container">
+            <div className="landing-cta-inner">
+              <h2 className="landing-cta-title">
+                Ready to Master Your Finances with <span className="lp-accent">Pocky</span>?
+              </h2>
+              <p className="landing-cta-desc">
+                Start logging expenses from Telegram or explore full cashflow reports on the web dashboard.
+              </p>
+              <div className="landing-cta-actions">
+                <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="cta-primary">
+                  <TelegramIcon size={16} />
+                  <span>Start via Telegram</span>
+                </a>
+                <Link to="/registration" className="cta-secondary">
+                  <span>Create Web Account</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
-      {/* Footer */}
+      {/* Footer — Structured 4-column with PaperInk-style channel cards */}
       <footer className="landing-footer">
-        <div className="landing-footer-inner">
+        <div className="lp-container">
           <div className="landing-footer-grid">
             <div className="landing-footer-col brand-col">
-              <div className="brand landing-footer-brand" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
-            <img src={pocketLogo} alt="Pocketplan logo" className="brand-logo" width="44" height="36" fetchpriority="high" />
+              <Link to="/" className="brand landing-footer-brand">
+                <img src={pocketLogo} alt="Pocketplan logo" className="brand-logo" width="32" height="32" />
                 <span className="brand-title">Pocketplan</span>
-              </div>
+              </Link>
               <p className="landing-footer-tagline">
-                Smart personal finance tracking integrated with Telegram bot and modern web dashboard. Master your cashflow effortlessly.
+                Smart personal finance tracking integrated with a Telegram bot and clean web dashboard. Master your cashflow effortlessly.
               </p>
             </div>
 
@@ -435,8 +724,29 @@ const LandingPage = () => {
                 <li><Link to="/login">Web App Sign In</Link></li>
                 <li><Link to="/registration">Create Account</Link></li>
                 <li><Link to="/demo">Interactive Demo</Link></li>
-                <li><a href={telegramUrl} target="_blank" rel="noreferrer">Telegram Bot (@yourpocketplan_bot)</a></li>
               </ul>
+            </div>
+
+            <div className="landing-footer-col">
+              <div className="footer-col-title">Channels</div>
+              <div className="footer-channels">
+                <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="footer-channel-card">
+                  <span className="footer-channel-icon"><TelegramIcon size={16} /></span>
+                  <span className="footer-channel-meta">
+                    <span className="footer-channel-name">Telegram Bot</span>
+                    <span className="footer-channel-handle">@{botUsername}</span>
+                  </span>
+                  <span className="footer-channel-arrow"><ArrowUpRightIcon size={15} /></span>
+                </a>
+                <Link to="/demo" className="footer-channel-card">
+                  <span className="footer-channel-icon"><GlobeIcon size={16} /></span>
+                  <span className="footer-channel-meta">
+                    <span className="footer-channel-name">Web App</span>
+                    <span className="footer-channel-handle">pocketplan.ai.id</span>
+                  </span>
+                  <span className="footer-channel-arrow"><ArrowUpRightIcon size={15} /></span>
+                </Link>
+              </div>
             </div>
           </div>
 
@@ -444,6 +754,7 @@ const LandingPage = () => {
             <p className="landing-footer-copy">
               &copy; {new Date().getFullYear()} Pocketplan. All rights reserved.
             </p>
+            <span className="landing-footer-domain">pocketplan.ai.id</span>
           </div>
         </div>
       </footer>
