@@ -27,7 +27,12 @@ export class KeyPool {
   static fromEnv() {
     const raw = process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || '';
     const keys = raw.split(',').map(k => k.trim()).filter(Boolean);
-    return new KeyPool(keys);
+    const pool = new KeyPool(keys);
+    // Randomize starting key per cold start so serverless traffic spreads evenly across all keys
+    if (pool.keys.length > 1) {
+      pool.currentIndex = Math.floor(Math.random() * pool.keys.length);
+    }
+    return pool;
   }
 
   hasKeys() {
@@ -237,108 +242,122 @@ Ekstrak ke format JSON:
 }
 Hanya balas dengan JSON murni tanpa markdown fences.`;
 
+  // Only keep verified healthy, fast models (dropped dead 503/timeout models)
   const fallbackList = [
     preferredModel,
     'gemini-3-flash-preview',
-    'gemini-3.1-flash-lite-preview',
-    'gemini-flash-latest',
-    'gemini-3.5-flash',
-    'gemini-3.8-flash'
+    'gemini-3.1-flash-lite-preview'
   ];
   const modelsToTry = [...new Set(fallbackList)];
+  const deadline = Date.now() + 22000; // Safe budget under Vercel maxDuration: 30s
+  const maxKeysPerModel = Math.max(1, Math.min(keyPool.keys.length || 1, 4));
+  let totalCalls = 0;
+  const maxTotalCalls = Math.max(modelsToTry.length * maxKeysPerModel, maxRetries + 1);
   let lastError = null;
 
-  for (let attempt = 0; attempt <= maxRetries && attempt < modelsToTry.length; attempt++) {
-    const apiKey = keyPool.getKey();
-    const model = modelsToTry[attempt];
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  for (let mIdx = 0; mIdx < modelsToTry.length; mIdx++) {
+    const model = modelsToTry[mIdx];
+    const triedKeys = new Set();
 
-    const payload = {
-      contents: [{
-        role: 'user',
-        parts: [
-          { text: promptText },
-          { inlineData: { mimeType, data: imageBase64 } }
-        ]
-      }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json'
+    for (let kAttempt = 0; kAttempt < maxKeysPerModel && totalCalls < maxTotalCalls; kAttempt++) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs < 1500) {
+        lastError = lastError || new Error(`Scan timeout (>22s)`);
+        break;
       }
-    };
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      const apiKey = keyPool.getKey();
+      if (triedKeys.has(apiKey)) break;
+      triedKeys.add(apiKey);
+      totalCalls++;
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      }).finally(() => clearTimeout(timeoutId));
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
-      if (res.status === 429) {
-        keyPool.markCooldown(apiKey, 30000);
-        lastError = new Error(`Pocky antrean padat (status 429): kuota sibuk`);
-        if (keyPool.keys.length > 1) {
-          const nextKey = keyPool.getKey();
-          if (nextKey !== apiKey) {
-            attempt--; // Try next key on same model
-            continue;
-          }
+      const payload = {
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: promptText },
+            { inlineData: { mimeType, data: imageBase64 } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+          thinkingConfig: { thinkingLevel: 'minimal' }
         }
-        continue;
-      }
-
-      // If high demand / unavailable / server error, immediately try next fallback model
-      if (res.status === 503 || res.status === 502 || res.status === 504 || res.status === 500) {
-        const errText = await res.text().catch(() => '');
-        lastError = new Error(`Pocky antrean padat (status ${res.status}): ${errText}`);
-        continue;
-      }
-
-      if (!res.ok) {
-        if (res.status === 404 && attempt < modelsToTry.length - 1) {
-          continue;
-        }
-        const errText = await res.text();
-        throw new Error(`Gemini API error (${res.status}): ${errText}`);
-      }
-
-      const resJson = await res.json();
-      const textPart = resJson.candidates?.[0]?.content?.parts?.find(p => p.text);
-      const rawText = textPart?.text;
-      if (!rawText) throw new Error('Pocky tidak mengembalikan teks konten');
-
-      const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-      const parsed = JSON.parse(cleanJson);
-
-      if (parsed.is_receipt === false || parsed.doc_type === 'unknown') {
-        const reason = String(parsed.rejection_reason || 'gambar bukan bukti transaksi').trim();
-        return {
-          ok: false,
-          notReceipt: true,
-          reason,
-          modelUsed: model,
-          error: `Pocky mendeteksi gambar ini sepertinya ${reason}. Pocky hanya bisa mencatat transaksi dari struk kasir, nota belanja, tagihan, atau bukti transfer yaa ✨`
-        };
-      }
-
-      const normalized = normalizeReceipt(parsed);
-
-      return {
-        ok: true,
-        modelUsed: model,
-        data: normalized
       };
-    } catch (err) {
-      lastError = err;
-      if (err.name === 'AbortError') {
-        lastError = new Error(`Model ${model} timeout (>12s)`);
-      }
-      if (attempt < maxRetries && attempt < modelsToTry.length - 1) {
-        await new Promise(r => setTimeout(r, 400));
+
+      try {
+        const controller = new AbortController();
+        const perCallTimeout = Math.min(9000, remainingMs);
+        const timeoutId = setTimeout(() => controller.abort(), perCallTimeout);
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        }).finally(() => clearTimeout(timeoutId));
+
+        if (res.status === 429) {
+          keyPool.markCooldown(apiKey, 30000);
+          lastError = new Error(`Pocky antrean padat (status 429): kuota sibuk`);
+          continue; // Try next untried key on the same model (bounded)
+        }
+
+        // On 5xx / high demand, move immediately to next healthy fallback model
+        if (res.status === 503 || res.status === 502 || res.status === 504 || res.status === 500) {
+          const errText = await res.text().catch(() => '');
+          lastError = new Error(`Pocky antrean padat (status ${res.status}): ${errText}`);
+          break;
+        }
+
+        if (!res.ok) {
+          if (res.status === 404 && mIdx < modelsToTry.length - 1) {
+            break;
+          }
+          const errText = await res.text();
+          throw new Error(`Gemini API error (${res.status}): ${errText}`);
+        }
+
+        const resJson = await res.json();
+        const textPart = resJson.candidates?.[0]?.content?.parts?.find(p => p.text);
+        const rawText = textPart?.text;
+        if (!rawText) throw new Error('Pocky tidak mengembalikan teks konten');
+
+        const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+        const parsed = JSON.parse(cleanJson);
+
+        if (parsed.is_receipt === false || parsed.doc_type === 'unknown') {
+          const reason = String(parsed.rejection_reason || 'gambar bukan bukti transaksi').trim();
+          return {
+            ok: false,
+            notReceipt: true,
+            reason,
+            modelUsed: model,
+            error: `Pocky mendeteksi gambar ini sepertinya ${reason}. Pocky hanya bisa mencatat transaksi dari struk kasir, nota belanja, tagihan, atau bukti transfer yaa ✨`
+          };
+        }
+
+        const normalized = normalizeReceipt(parsed);
+
+        return {
+          ok: true,
+          modelUsed: model,
+          data: normalized
+        };
+      } catch (err) {
+        lastError = err;
+        if (err.name === 'AbortError') {
+          lastError = new Error(`Model ${model} timeout (>9s)`);
+          break; // Immediately try faster fallback model instead of waiting again
+        }
+        // Non-timeout parse/network errors: move to next model quickly
+        if (mIdx < modelsToTry.length - 1) {
+          await new Promise(r => setTimeout(r, 250));
+          break;
+        }
       }
     }
   }

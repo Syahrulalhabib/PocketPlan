@@ -727,18 +727,23 @@ export async function handleTelegramUpdate(update, db, botToken) {
 
     await sendTelegramMessage(botToken, chatId, '🔍 *Pocky lagi teliti membaca struk & bukti transaksi kamu nih...*\nSebentar ya, Pocky periksa apakah ini struk belanja, bukti transfer, atau tagihan!');
     try {
+      // Prefer a crisp <=1280px photo variant so base64 upload & OCR stay fast under Vercel 30s limit
       const fileId = isPhoto
-        ? msg.photo[msg.photo.length - 1].file_id
+        ? (msg.photo.find(p => (p.width || 0) >= 800 && (p.width || 0) <= 1280) || msg.photo[msg.photo.length - 1]).file_id
         : msg.document.file_id;
       const mimeType = isImageDoc ? msg.document.mime_type : 'image/jpeg';
 
-      const fileRes = await fetch(`https://api.telegram.org/bot${botToken}/getFile?file_id=${fileId}`);
+      const fileRes = await fetch(`https://api.telegram.org/bot${botToken}/getFile?file_id=${fileId}`, {
+        signal: AbortSignal.timeout(5000)
+      });
       const fileData = await fileRes.json();
       if (!fileData.ok || !fileData.result?.file_path) {
         throw new Error('Gagal mengunduh file gambar dari server Telegram.');
       }
 
-      const dlRes = await fetch(`https://api.telegram.org/file/bot${botToken}/${fileData.result.file_path}`);
+      const dlRes = await fetch(`https://api.telegram.org/file/bot${botToken}/${fileData.result.file_path}`, {
+        signal: AbortSignal.timeout(6000)
+      });
       const arrayBuf = await dlRes.arrayBuffer();
       const imageBase64 = Buffer.from(arrayBuf).toString('base64');
 

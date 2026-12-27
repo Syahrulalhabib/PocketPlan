@@ -220,6 +220,26 @@ assert.strictEqual(nonReceiptRes.ok, false);
 assert.strictEqual(nonReceiptRes.notReceipt, true);
 assert.strictEqual(nonReceiptRes.reason, 'foto kucing peliharaan');
 
+// 8. Test bounded 429 key rotation (never infinite loop even when all keys return 429)
+let rateLimitCalls = 0;
+const fourKeyPool = new KeyPool(['k1', 'k2', 'k3', 'k4']);
+global.fetch = async () => {
+  rateLimitCalls++;
+  return { status: 429, ok: false, text: async () => 'quota exceeded' };
+};
+let rateLimitErr = null;
+try {
+  await scanReceiptWithGemini({
+    imageBase64: 'fakeBase64String',
+    mimeType: 'image/jpeg',
+    keyPool: fourKeyPool
+  });
+} catch (e) {
+  rateLimitErr = e;
+}
+assert.ok(rateLimitErr && String(rateLimitErr.message).includes('429'));
+assert.strictEqual(rateLimitCalls, 8, 'Should try each of 4 keys at most once per 2 healthy models');
+
 // Restore fetch
 global.fetch = originalFetch;
 
