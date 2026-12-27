@@ -675,16 +675,17 @@ export async function handleTelegramUpdate(update, db, botToken) {
           deleteTelegramMessage(botToken, chatId, prevSearchMsgId).catch(() => {});
           lastSearchMsgMap.delete(String(chatId));
         }
-        // Re-send riwayat
-        const snap = await db.collection('users').doc(uid).collection('transactions').orderBy('date', 'desc').limit(5).get();
+        // Re-send riwayat sorted by newest recorded (createdAt desc, fallback date desc)
+        const snap = await db.collection('users').doc(uid).collection('transactions').get();
         if (snap.empty) return sendTelegramMessage(botToken, chatId, '📜 *Belum ada transaksi.*\nMulai catat, misal: `25k makan siang`');
+        const recent = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => String(b.createdAt || b.date || '').localeCompare(String(a.createdAt || a.date || '')))
+          .slice(0, 5);
         let out = '📜 *5 Transaksi Terakhir:*\n\n';
-        let i = 1;
-        snap.forEach((d) => {
-          const t = d.data();
+        recent.forEach((t, idx) => {
           const sign = t.type === 'Income' ? '🟢 +' : '🔴 -';
-          out += `${i}. ${sign}*${formatRupiah(t.amount)}*\n   ${escapeMarkdown(t.description || t.category)} • ${formatShortDate(t.date)}\n\n`;
-          i++;
+          out += `${idx + 1}. ${sign}*${formatRupiah(t.amount)}*\n   ${escapeMarkdown(t.description || t.category)} • ${formatShortDate(t.date)}\n\n`;
         });
         out += '💡 _Salah catat? Ketik `/batal` untuk hapus yang terakhir._';
         return sendTelegramMessage(botToken, chatId, out, {
@@ -1307,15 +1308,16 @@ export async function handleTelegramUpdate(update, db, botToken) {
 
   if (text === '/riwayat' || text === '/history' || text.startsWith('/riwayat@') || text.startsWith('/history@') || text === '📜 Riwayat' || text === '📜 5 Riwayat') {
     if (db) {
-      const snap = await db.collection('users').doc(uid).collection('transactions').orderBy('date', 'desc').limit(5).get();
+      const snap = await db.collection('users').doc(uid).collection('transactions').get();
       if (snap.empty) return sendTelegramMessage(botToken, chatId, '📜 *Belum ada transaksi.*\nMulai catat, misal: `25k makan siang`');
+      const recent = snap.docs
+        .map((d) => d.data())
+        .sort((a, b) => String(b.createdAt || b.date || '').localeCompare(String(a.createdAt || a.date || '')))
+        .slice(0, 5);
       let out = '📜 *5 Transaksi Terakhir:*\n\n';
-      let i = 1;
-      snap.forEach((d) => {
-        const t = d.data();
+      recent.forEach((t, idx) => {
         const sign = t.type === 'Income' ? '🟢 +' : '🔴 -';
-        out += `${i}. ${sign}*${formatRupiah(t.amount)}*\n   ${escapeMarkdown(t.description || t.category)} • ${formatShortDate(t.date)}\n\n`;
-        i++;
+        out += `${idx + 1}. ${sign}*${formatRupiah(t.amount)}*\n   ${escapeMarkdown(t.description || t.category)} • ${formatShortDate(t.date)}\n\n`;
       });
       out += '💡 _Salah catat? Ketik `/batal` untuk hapus yang terakhir._';
       return sendTelegramMessage(botToken, chatId, out, {

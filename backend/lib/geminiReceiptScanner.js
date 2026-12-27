@@ -64,15 +64,20 @@ export class KeyPool {
       }
     }
 
-    let soonestKey = this.keys[0];
+    let soonestIdx = this.currentIndex % this.keys.length;
+    let soonestKey = this.keys[soonestIdx];
     let soonestExpiry = this.cooldowns.get(soonestKey) || 0;
-    for (const key of this.keys) {
+    for (let i = 1; i < this.keys.length; i++) {
+      const idx = (this.currentIndex + i) % this.keys.length;
+      const key = this.keys[idx];
       const exp = this.cooldowns.get(key) || 0;
       if (exp < soonestExpiry) {
         soonestExpiry = exp;
         soonestKey = key;
+        soonestIdx = idx;
       }
     }
+    this.currentIndex = (soonestIdx + 1) % this.keys.length;
     return soonestKey;
   }
 }
