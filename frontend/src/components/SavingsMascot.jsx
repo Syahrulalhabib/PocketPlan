@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, memo } from 'react';
+import { useState, useEffect, useRef, memo, useId } from 'react';
 
 const SAVINGS_TIPS = [
   'Saving Rp 20,000 a day = Rp 7,300,000 a year! 🚀',
@@ -10,7 +10,9 @@ const SAVINGS_TIPS = [
   "You don't need to be rich to save; save first to grow rich! 🐷"
 ];
 
-export const CoinIcon = ({ size = 32, className = '' }) => (
+export const CoinIcon = ({ size = 32, className = '' }) => {
+  const coinGradId = `coinGrad-${useId().replace(/:/g, '')}`;
+  return (
   <svg
     width={size}
     height={size}
@@ -19,7 +21,7 @@ export const CoinIcon = ({ size = 32, className = '' }) => (
     xmlns="http://www.w3.org/2000/svg"
     className={`svg-coin ${className}`}
   >
-    <circle cx="20" cy="20" r="18" fill="url(#coinGrad)" stroke="#b45309" strokeWidth="2" />
+    <circle cx="20" cy="20" r="18" fill={`url(#${coinGradId})`} stroke="#b45309" strokeWidth="2" />
     <circle cx="20" cy="20" r="14" fill="none" stroke="#fde047" strokeWidth="1.5" strokeDasharray="3 2" />
     <circle cx="16" cy="14" r="2.5" fill="#ffffff" opacity="0.6" />
     <text
@@ -34,14 +36,15 @@ export const CoinIcon = ({ size = 32, className = '' }) => (
       Rp
     </text>
     <defs>
-      <linearGradient id="coinGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <linearGradient id={coinGradId} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
         <stop stopColor="#fde047" />
         <stop offset="0.45" stopColor="#f59e0b" />
         <stop offset="1" stopColor="#d97706" />
       </linearGradient>
     </defs>
   </svg>
-);
+  );
+};
 
 const SavingsMascot = ({ mode = 'hero', className = '' }) => {
   const [coinsSaved, setCoinsSaved] = useState(() => {

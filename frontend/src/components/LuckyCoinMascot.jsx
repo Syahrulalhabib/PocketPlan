@@ -1,4 +1,4 @@
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo, memo, useId } from 'react';
 
 const MOTIVATIONAL_QUOTES = [
   'Every coin you save brings you closer to your dream! 🎯',
@@ -14,7 +14,14 @@ const MOTIVATIONAL_QUOTES = [
  * Pure SVG Mascot "Koiny" - The Lucky Golden Coin Character
  * 100% GPU CSS compositor animations: float, eye blink, hand wave, star twinkle, click spin.
  */
-export const KoinySvg = ({ size = 90, isSpinning = false, className = '' }) => (
+export const KoinySvg = ({ size = 90, isSpinning = false, className = '' }) => {
+  const uid = useId().replace(/:/g, '');
+  const goldGradId = `koinyGoldGrad-${uid}`;
+  const rimGradId = `koinyRimGrad-${uid}`;
+  const starGradId = `koinyStarGrad-${uid}`;
+  const cheekGlowId = `koinyCheekGlow-${uid}`;
+
+  return (
   <svg
     width={size}
     height={size}
@@ -25,32 +32,32 @@ export const KoinySvg = ({ size = 90, isSpinning = false, className = '' }) => (
     aria-hidden="true"
   >
     <defs>
-      <radialGradient id="koinyGoldGrad" cx="42%" cy="38%" r="62%">
+      <radialGradient id={goldGradId} cx="42%" cy="38%" r="62%">
         <stop offset="0%" stopColor="#fffbeb" />
         <stop offset="28%" stopColor="#fde047" />
         <stop offset="68%" stopColor="#f59e0b" />
         <stop offset="100%" stopColor="#d97706" />
       </radialGradient>
-      <linearGradient id="koinyRimGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <linearGradient id={rimGradId} x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
         <stop stopColor="#fef08a" />
         <stop offset="50%" stopColor="#d97706" />
         <stop offset="100%" stopColor="#78350f" />
       </linearGradient>
-      <linearGradient id="koinyStarGrad" x1="0" y1="0" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+      <linearGradient id={starGradId} x1="0" y1="0" x2="20" y2="20" gradientUnits="userSpaceOnUse">
         <stop stopColor="#ffffff" />
         <stop offset="100%" stopColor="#fde047" />
       </linearGradient>
-      <filter id="koinyCheekGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <filter id={cheekGlowId} x="-20%" y="-20%" width="140%" height="140%">
         <feGaussianBlur stdDeviation="2" />
       </filter>
     </defs>
 
     {/* Sparkle Stars */}
     <g className="koiny-sparkle koiny-sparkle-1">
-      <path d="M20 18 Q23 18 24 14 Q25 18 28 19 Q25 20 24 24 Q23 20 20 19 Z" fill="url(#koinyStarGrad)" />
+      <path d="M20 18 Q23 18 24 14 Q25 18 28 19 Q25 20 24 24 Q23 20 20 19 Z" fill={`url(#${starGradId})`} />
     </g>
     <g className="koiny-sparkle koiny-sparkle-2">
-      <path d="M96 22 Q98 22 99 19 Q100 22 103 23 Q100 24 99 27 Q98 24 96 23 Z" fill="url(#koinyStarGrad)" />
+      <path d="M96 22 Q98 22 99 19 Q100 22 103 23 Q100 24 99 27 Q98 24 96 23 Z" fill={`url(#${starGradId})`} />
     </g>
 
     {/* Hands */}
@@ -65,19 +72,19 @@ export const KoinySvg = ({ size = 90, isSpinning = false, className = '' }) => (
 
     {/* Coin Outer Shadow & Rim */}
     <circle cx="60" cy="62" r="43" fill="#78350f" opacity="0.25" />
-    <circle cx="60" cy="60" r="42" fill="url(#koinyRimGrad)" stroke="#92400e" strokeWidth="2.2" />
-    <circle cx="60" cy="60" r="37.5" fill="url(#koinyGoldGrad)" />
+    <circle cx="60" cy="60" r="42" fill={`url(#${rimGradId})`} stroke="#92400e" strokeWidth="2.2" />
+    <circle cx="60" cy="60" r="37.5" fill={`url(#${goldGradId})`} />
     <circle cx="60" cy="60" r="33" fill="none" stroke="#ffffff" strokeWidth="1.6" strokeDasharray="4 3" opacity="0.65" />
 
     {/* Crown Tiara */}
     <g className="koiny-crown">
-      <path d="M60 21 L63.5 28 L71 29 L65.5 34.5 L67 42 L60 38 L53 42 L54.5 34.5 L49 29 L56.5 28 Z" fill="url(#koinyStarGrad)" stroke="#d97706" strokeWidth="1" />
+      <path d="M60 21 L63.5 28 L71 29 L65.5 34.5 L67 42 L60 38 L53 42 L54.5 34.5 L49 29 L56.5 28 Z" fill={`url(#${starGradId})`} stroke="#d97706" strokeWidth="1" />
       <circle cx="60" cy="31" r="2" fill="#ffffff" />
     </g>
 
     {/* Cheeks Blush */}
-    <ellipse cx="40" cy="68" rx="6" ry="3.5" fill="#fb7185" opacity="0.65" filter="url(#koinyCheekGlow)" />
-    <ellipse cx="80" cy="68" rx="6" ry="3.5" fill="#fb7185" opacity="0.65" filter="url(#koinyCheekGlow)" />
+    <ellipse cx="40" cy="68" rx="6" ry="3.5" fill="#fb7185" opacity="0.65" filter={`url(#${cheekGlowId})`} />
+    <ellipse cx="80" cy="68" rx="6" ry="3.5" fill="#fb7185" opacity="0.65" filter={`url(#${cheekGlowId})`} />
 
     {/* Eyes */}
     <g className="koiny-eyes">
@@ -100,7 +107,8 @@ export const KoinySvg = ({ size = 90, isSpinning = false, className = '' }) => (
     {/* Specular Highlight */}
     <path d="M34 40 A 30 30 0 0 1 70 31" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" opacity="0.75" />
   </svg>
-);
+  );
+};
 
 const LuckyCoinMascot = ({
   mode = 'character',

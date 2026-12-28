@@ -1,11 +1,18 @@
-import React, { memo } from 'react';
+import React, { memo, useId } from 'react';
 
 /**
  * Income Mascot: "Pundi" (The Joyful Lucky Sprout / Tunas Cuan)
  * Pure lightweight SVG character with waving leaf, floating gold coin, and smiling face.
  * 60 FPS GPU-accelerated CSS compositor animation.
  */
-export const IncomeMascot = memo(({ size = 80, className = '' }) => (
+export const IncomeMascot = memo(({ size = 80, className = '' }) => {
+  const uid = useId().replace(/:/g, '');
+  const potGradId = `pundiPotGrad-${uid}`;
+  const leafGradId = `pundiLeafGrad-${uid}`;
+  const coinGradId = `pundiCoinGrad-${uid}`;
+  const cheekGlowId = `pundiCheekGlow-${uid}`;
+
+  return (
   <div className={`stat-mascot income-mascot-wrap ${className}`} title="Pundi: Your savings are growing strong! 🌱">
     <svg
       width={size}
@@ -17,21 +24,21 @@ export const IncomeMascot = memo(({ size = 80, className = '' }) => (
       aria-hidden="true"
     >
       <defs>
-        <radialGradient id="pundiPotGrad" cx="35%" cy="30%" r="70%">
+        <radialGradient id={potGradId} cx="35%" cy="30%" r="70%">
           <stop offset="0%" stopColor="#fef08a" />
           <stop offset="40%" stopColor="#f59e0b" />
           <stop offset="100%" stopColor="#b45309" />
         </radialGradient>
-        <linearGradient id="pundiLeafGrad" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={leafGradId} x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#86efac" />
           <stop offset="100%" stopColor="#16a34a" />
         </linearGradient>
-        <linearGradient id="pundiCoinGrad" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={coinGradId} x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#ffffff" />
           <stop offset="35%" stopColor="#fde047" />
           <stop offset="100%" stopColor="#d97706" />
         </linearGradient>
-        <filter id="pundiCheekGlow" x="-20%" y="-20%" width="140%" height="140%">
+        <filter id={cheekGlowId} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="1" />
         </filter>
       </defs>
@@ -41,7 +48,7 @@ export const IncomeMascot = memo(({ size = 80, className = '' }) => (
 
       {/* Floating Sparkle Coin */}
       <g className="pundi-floating-coin">
-        <circle cx="32" cy="11" r="7" fill="url(#pundiCoinGrad)" stroke="#b45309" strokeWidth="1" />
+        <circle cx="32" cy="11" r="7" fill={`url(#${coinGradId})`} stroke="#b45309" strokeWidth="1" />
         <circle cx="32" cy="11" r="5.2" fill="none" stroke="#fef08a" strokeWidth="0.8" strokeDasharray="2 1.2" />
         <path d="M32 7.5v7M30 9.2h4a1 1 0 0 1 0 2h-4a1 1 0 0 0 0 2h4" stroke="#78350f" strokeWidth="1" strokeLinecap="round" />
         <path d="M42 9 Q44 9 44.5 7 Q45 9 47 9.5 Q45 10 44.5 12 Q44 10 42 9.5 Z" fill="#facc15" className="pundi-sparkle" />
@@ -53,7 +60,7 @@ export const IncomeMascot = memo(({ size = 80, className = '' }) => (
       {/* Left Leaf */}
       <path
         d="M32 26 C24 23 20 28 21 34 C25 35 30 32 32 26 Z"
-        fill="url(#pundiLeafGrad)"
+        fill={`url(#${leafGradId})`}
         stroke="#15803d"
         strokeWidth="1.2"
         className="pundi-leaf pundi-leaf-left"
@@ -62,7 +69,7 @@ export const IncomeMascot = memo(({ size = 80, className = '' }) => (
       {/* Right Leaf */}
       <path
         d="M32 22 C40 19 44 24 43 30 C39 31 34 28 32 22 Z"
-        fill="url(#pundiLeafGrad)"
+        fill={`url(#${leafGradId})`}
         stroke="#15803d"
         strokeWidth="1.2"
         className="pundi-leaf pundi-leaf-right"
@@ -71,7 +78,7 @@ export const IncomeMascot = memo(({ size = 80, className = '' }) => (
       {/* Golden Pot / Piggy Planter */}
       <path
         d="M20 37 H44 L41 53 C40.5 55.5 38.5 56.5 32 56.5 C25.5 56.5 23.5 55.5 23 53 Z"
-        fill="url(#pundiPotGrad)"
+        fill={`url(#${potGradId})`}
         stroke="#92400e"
         strokeWidth="1.6"
         strokeLinejoin="round"
@@ -79,8 +86,8 @@ export const IncomeMascot = memo(({ size = 80, className = '' }) => (
       <rect x="18" y="34.5" width="28" height="5" rx="2.5" fill="#fef08a" stroke="#92400e" strokeWidth="1.5" />
 
       {/* Cute Anime Face on Pot */}
-      <circle cx="25" cy="46" r="2.2" fill="#fb7185" opacity="0.75" filter="url(#pundiCheekGlow)" />
-      <circle cx="39" cy="46" r="2.2" fill="#fb7185" opacity="0.75" filter="url(#pundiCheekGlow)" />
+      <circle cx="25" cy="46" r="2.2" fill="#fb7185" opacity="0.75" filter={`url(#${cheekGlowId})`} />
+      <circle cx="39" cy="46" r="2.2" fill="#fb7185" opacity="0.75" filter={`url(#${cheekGlowId})`} />
       <g className="pundi-eyes">
         <path d="M26 43 Q28 40.5 30 43" stroke="#451a03" strokeWidth="1.6" strokeLinecap="round" fill="none" />
         <path d="M34 43 Q36 40.5 38 43" stroke="#451a03" strokeWidth="1.6" strokeLinecap="round" fill="none" />
@@ -88,14 +95,21 @@ export const IncomeMascot = memo(({ size = 80, className = '' }) => (
       <path d="M30 47 Q32 50 34 47" stroke="#451a03" strokeWidth="1.4" strokeLinecap="round" fill="none" />
     </svg>
   </div>
-));
+  );
+});
 
 /**
  * Expense Mascot: "Hematy" (The Savvy Budget Guardian Owl)
  * Pure lightweight SVG character with round glasses, tiny receipt ledger, and calm gentle breathing animation.
  * 60 FPS GPU-accelerated CSS compositor animation.
  */
-export const ExpenseMascot = memo(({ size = 80, className = '' }) => (
+export const ExpenseMascot = memo(({ size = 80, className = '' }) => {
+  const uid = useId().replace(/:/g, '');
+  const bodyGradId = `hematyBodyGrad-${uid}`;
+  const bellyGradId = `hematyBellyGrad-${uid}`;
+  const cheekGlowId = `hematyCheekGlow-${uid}`;
+
+  return (
   <div className={`stat-mascot expense-mascot-wrap ${className}`} title="Hematy: Expenses tracked and budget under control! 🦉">
     <svg
       width={size}
@@ -107,16 +121,16 @@ export const ExpenseMascot = memo(({ size = 80, className = '' }) => (
       aria-hidden="true"
     >
       <defs>
-        <radialGradient id="hematyBodyGrad" cx="40%" cy="35%" r="65%">
+        <radialGradient id={bodyGradId} cx="40%" cy="35%" r="65%">
           <stop offset="0%" stopColor="#fed7aa" />
           <stop offset="50%" stopColor="#fb923c" />
           <stop offset="100%" stopColor="#c2410c" />
         </radialGradient>
-        <radialGradient id="hematyBellyGrad" cx="50%" cy="40%" r="60%">
+        <radialGradient id={bellyGradId} cx="50%" cy="40%" r="60%">
           <stop offset="0%" stopColor="#ffffff" />
           <stop offset="100%" stopColor="#ffedd5" />
         </radialGradient>
-        <filter id="hematyCheekGlow" x="-20%" y="-20%" width="140%" height="140%">
+        <filter id={cheekGlowId} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="1" />
         </filter>
       </defs>
@@ -128,12 +142,12 @@ export const ExpenseMascot = memo(({ size = 80, className = '' }) => (
       <g className="hematy-body-group">
         <path d="M22 23 L18 15 L26 19 Z" fill="#c2410c" stroke="#7c2d12" strokeWidth="1.2" strokeLinejoin="round" />
         <path d="M42 23 L46 15 L38 19 Z" fill="#c2410c" stroke="#7c2d12" strokeWidth="1.2" strokeLinejoin="round" />
-        <ellipse cx="32" cy="38" rx="18" ry="19" fill="url(#hematyBodyGrad)" stroke="#7c2d12" strokeWidth="1.6" />
-        <ellipse cx="32" cy="42" rx="12" ry="12.5" fill="url(#hematyBellyGrad)" />
+        <ellipse cx="32" cy="38" rx="18" ry="19" fill={`url(#${bodyGradId})`} stroke="#7c2d12" strokeWidth="1.6" />
+        <ellipse cx="32" cy="42" rx="12" ry="12.5" fill={`url(#${bellyGradId})`} />
 
         {/* Cheeks */}
-        <circle cx="21" cy="38" r="2.2" fill="#fb7185" opacity="0.75" filter="url(#hematyCheekGlow)" />
-        <circle cx="43" cy="38" r="2.2" fill="#fb7185" opacity="0.75" filter="url(#hematyCheekGlow)" />
+        <circle cx="21" cy="38" r="2.2" fill="#fb7185" opacity="0.75" filter={`url(#${cheekGlowId})`} />
+        <circle cx="43" cy="38" r="2.2" fill="#fb7185" opacity="0.75" filter={`url(#${cheekGlowId})`} />
 
         {/* Smart Round Glasses */}
         <g className="hematy-glasses">
@@ -170,4 +184,5 @@ export const ExpenseMascot = memo(({ size = 80, className = '' }) => (
       </g>
     </svg>
   </div>
-));
+  );
+});

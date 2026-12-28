@@ -1,10 +1,17 @@
-import { useState, useEffect, useRef, memo, useCallback } from 'react';
+import { useState, useEffect, useRef, memo, useCallback, useId } from 'react';
 import { useLocation } from 'react-router-dom';
 import { SMART_TIPS } from '../utils/smartTips.js';
 
 export { SMART_TIPS };
 
-export const PockySvg = memo(({ isWaving = false, isSquishing = false, width = 68, height = 72, className = '', style = {} }) => (
+export const PockySvg = memo(({ isWaving = false, isSquishing = false, width = 68, height = 72, className = '', style = {} }) => {
+  const uid = useId().replace(/:/g, '');
+  const bodyGradId = `pockyBodyGrad-${uid}`;
+  const rimGradId = `pockyRimGrad-${uid}`;
+  const coinGradId = `pockyCoinGrad-${uid}`;
+  const cheekGlowId = `pockyCheekGlow-${uid}`;
+
+  return (
   <svg
     width={width}
     height={height}
@@ -16,24 +23,24 @@ export const PockySvg = memo(({ isWaving = false, isSquishing = false, width = 6
     aria-hidden="true"
   >
     <defs>
-      <linearGradient id="pockyBodyGrad" x1="14" y1="18" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+      <linearGradient id={bodyGradId} x1="14" y1="18" x2="54" y2="66" gradientUnits="userSpaceOnUse">
         <stop stopColor="#34d399" />
         <stop offset="0.45" stopColor="#10b981" />
         <stop offset="1" stopColor="#047857" />
       </linearGradient>
 
-      <linearGradient id="pockyRimGrad" x1="12" y1="20" x2="56" y2="28" gradientUnits="userSpaceOnUse">
+      <linearGradient id={rimGradId} x1="12" y1="20" x2="56" y2="28" gradientUnits="userSpaceOnUse">
         <stop stopColor="#6ee7b7" />
         <stop offset="1" stopColor="#059669" />
       </linearGradient>
 
-      <linearGradient id="pockyCoinGrad" x1="24" y1="6" x2="44" y2="26" gradientUnits="userSpaceOnUse">
+      <linearGradient id={coinGradId} x1="24" y1="6" x2="44" y2="26" gradientUnits="userSpaceOnUse">
         <stop stopColor="#fef08a" />
         <stop offset="0.45" stopColor="#facc15" />
         <stop offset="1" stopColor="#d97706" />
       </linearGradient>
 
-      <filter id="pockyCheekGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <filter id={cheekGlowId} x="-20%" y="-20%" width="140%" height="140%">
         <feGaussianBlur stdDeviation="1.2" />
       </filter>
     </defs>
@@ -45,7 +52,7 @@ export const PockySvg = memo(({ isWaving = false, isSquishing = false, width = 6
     <g className="pocky-float-group">
       {/* Peeking Golden Coin */}
       <g className="pocky-coin-peek">
-        <circle cx="34" cy="17" r="11" fill="url(#pockyCoinGrad)" stroke="#b45309" strokeWidth="1.2" />
+        <circle cx="34" cy="17" r="11" fill={`url(#${coinGradId})`} stroke="#b45309" strokeWidth="1.2" />
         <circle cx="34" cy="17" r="8.5" fill="none" stroke="#fef08a" strokeWidth="0.9" strokeDasharray="2 1.5" />
         <path
           d="M34 11 L35.2 15 L39.5 15.5 L36.2 18.2 L37.2 22.5 L34 20.2 L30.8 22.5 L31.8 18.2 L28.5 15.5 L32.8 15 Z"
@@ -81,7 +88,7 @@ export const PockySvg = memo(({ isWaving = false, isSquishing = false, width = 6
       {/* Pocket Body */}
       <path
         d="M15 25 C15 19, 21 16, 28 16 L40 16 C47 16, 53 19, 53 25 L53 46 C53 58, 44 65, 34 65 C24 65, 15 58, 15 46 Z"
-        fill="url(#pockyBodyGrad)"
+        fill={`url(#${bodyGradId})`}
         stroke="#047857"
         strokeWidth="1.5"
         strokeLinejoin="round"
@@ -99,7 +106,7 @@ export const PockySvg = memo(({ isWaving = false, isSquishing = false, width = 6
       {/* Pocket Fold Rim */}
       <path
         d="M13 24 C13 20.5, 18 19, 24 19 L44 19 C50 19, 55 20.5, 55 24 C55 27.5, 50 28, 44 28 L24 28 C18 28, 13 27.5, 13 24 Z"
-        fill="url(#pockyRimGrad)"
+        fill={`url(#${rimGradId})`}
         stroke="#047857"
         strokeWidth="1.2"
       />
@@ -108,8 +115,8 @@ export const PockySvg = memo(({ isWaving = false, isSquishing = false, width = 6
       <circle cx="34" cy="28.5" r="2.2" fill="#facc15" stroke="#b45309" strokeWidth="0.8" />
 
       {/* Cheeks */}
-      <circle cx="23" cy="41" r="2.8" fill="#fb7185" opacity="0.85" filter="url(#pockyCheekGlow)" />
-      <circle cx="45" cy="41" r="2.8" fill="#fb7185" opacity="0.85" filter="url(#pockyCheekGlow)" />
+      <circle cx="23" cy="41" r="2.8" fill="#fb7185" opacity="0.85" filter={`url(#${cheekGlowId})`} />
+      <circle cx="45" cy="41" r="2.8" fill="#fb7185" opacity="0.85" filter={`url(#${cheekGlowId})`} />
 
       {/* Kawaii Eyes */}
       <g className="pocky-eyes">
@@ -138,7 +145,8 @@ export const PockySvg = memo(({ isWaving = false, isSquishing = false, width = 6
       </g>
     </g>
   </svg>
-));
+  );
+});
 
 const FloatingMascot = () => {
   const location = useLocation();
